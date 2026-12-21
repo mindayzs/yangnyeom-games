@@ -9,3 +9,5 @@ const YBG_FIREBASE = {
   messagingSenderId: "243753196049",
   appId: "1:243753196049:web:28adde1a2a38a083f6afb0"
 };
+// 선생님 비밀번호: 명예의 전당에서 기록을 지울 때 써요.
+const YBG_TEACHER_PIN = '7238';
