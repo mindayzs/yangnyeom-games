@@ -3,156 +3,462 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>양념반후라이드반 게임모음</title>
+<title>치킨 허들 달리기</title>
 <style>
-@font-face{font-family:'MyFont';src:url('fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
-:root{--red:#ff5a4f;--yel:#ffd23f;--brown:#5a3320;--cream:#fff4dc;--green:#3fb97a}
-*{box-sizing:border-box}
-body{margin:0;font-family:'MyFont',sans-serif;color:var(--brown);background-color:#fff8ec;
- background-image:linear-gradient(90deg,rgba(255,90,79,.18) 50%,transparent 50%),linear-gradient(rgba(255,90,79,.18) 50%,transparent 50%);background-size:56px 56px;min-height:100vh}
-header{background:repeating-linear-gradient(90deg,var(--red) 0 48px,#fff 48px 96px);padding:22px 12px 14px;text-align:center;position:relative;border-bottom:6px solid var(--brown)}
-header::after{content:"";position:absolute;left:0;right:0;top:100%;height:22px;margin-top:6px;
- background:radial-gradient(circle at 24px 0,var(--red) 23px,transparent 24px) 0 0/96px 22px repeat-x,radial-gradient(circle at 72px 0,#fff 23px,#fff0 24px) 0 0/96px 22px repeat-x;filter:drop-shadow(0 3px 0 var(--brown))}
-h1{margin:0;display:inline-block;background:var(--cream);border:5px solid var(--brown);border-radius:18px;padding:8px 22px;font-size:clamp(24px,5vw,44px);font-weight:400;box-shadow:0 6px 0 var(--brown);letter-spacing:1px}
-h1 span.y{color:var(--red)} h1 span.f{color:#e09b00}
-main{max-width:980px;margin:48px auto 40px;padding:0 14px;display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
-@media(max-width:720px){main{grid-template-columns:1fr}}
-.panel{background:var(--cream);border:5px solid var(--brown);border-radius:16px;box-shadow:0 6px 0 var(--brown);padding:14px}
-.me{text-align:center}
-.me canvas{background:#bde7ff;border:4px solid var(--brown);border-radius:12px;image-rendering:pixelated}
-.me .nm{font-size:24px;margin:8px 0}
-.btn{font-family:inherit;font-size:19px;color:var(--brown);background:var(--yel);border:4px solid var(--brown);border-radius:12px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 0 var(--brown)}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brown)}
-.btn.g{background:var(--green);color:#fff}
-.board{background:#2f4f3f;border:8px solid #b9835a;border-radius:14px;box-shadow:0 6px 0 var(--brown);padding:14px 16px 20px}
-.board h2{margin:0 0 12px;color:#fff;font-weight:400;font-size:28px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-.card{display:block;text-decoration:none;color:var(--brown);background:#fff;border:5px solid var(--brown);border-radius:14px;padding:12px;text-align:center;box-shadow:0 6px 0 var(--brown);position:relative;overflow:hidden;transition:transform .12s}
-.card::before{content:"";position:absolute;inset:0 0 auto 0;height:44px;background:var(--c,#ff8a5c);z-index:0}
-.card:hover,.card:focus-visible{transform:translateY(-5px) rotate(-1deg);outline:none}
-.card .em{position:relative;font-size:50px;line-height:1;margin-top:2px}
-.card h3{margin:10px 0 4px;font-size:22px;font-weight:400}
-.card p{margin:0 0 8px;font-size:16px;line-height:1.3}
-.tag{display:inline-block;background:var(--yel);border:3px solid var(--brown);border-radius:20px;padding:1px 10px;font-size:14px}
-.card.soon{background:#e9e0cd;border-style:dashed;box-shadow:none;opacity:.85;pointer-events:none}
-.card.soon::before{background:#cbbd9f}
-#err{color:#fff;text-align:center}
-.modal{position:fixed;inset:0;background:rgba(60,30,15,.6);display:none;align-items:center;justify-content:center;padding:10px;z-index:9}
-.modal.on{display:flex}
-.ed{width:min(640px,100%);max-height:96vh;overflow:auto;display:grid;grid-template-columns:170px 1fr;gap:14px}
-@media(max-width:560px){.ed{grid-template-columns:1fr}}
-.ed h2{grid-column:1/-1;margin:0;font-weight:400;text-align:center}
-.ed .pv{text-align:center}
-.ed .pv canvas{background:#bde7ff;border:4px solid var(--brown);border-radius:12px;image-rendering:pixelated}
-input{font-family:inherit;font-size:20px;border:4px solid var(--brown);border-radius:10px;padding:6px 10px;width:100%;margin-top:8px;text-align:center}
-.row{margin-bottom:8px}.row b{display:block;font-weight:400;font-size:17px;margin-bottom:3px}
-.opt{display:inline-block;font-family:inherit;font-size:15px;margin:0 3px 4px 0;padding:3px 9px;border:3px solid var(--brown);border-radius:9px;background:#fff;cursor:pointer;color:var(--brown)}
-.opt.sw{width:30px;height:30px;padding:0}
-.opt.on{background:var(--yel);outline:3px solid var(--red)}
-.opt.sw.on{outline:3px solid var(--red)}
-#hint{color:var(--red);min-height:22px;margin:4px 0 0}
-
-h1{position:relative}
-h1 .ch,h1 .em{display:inline-block;animation:hop 2.4s ease-in-out infinite}
-h1 .em{animation:wig 1.6s ease-in-out infinite}
-@keyframes hop{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-9px) rotate(-5deg)}40%{transform:translateY(0) rotate(3deg)}}
-@keyframes wig{0%,100%{transform:rotate(-14deg) scale(1)}50%{transform:rotate(14deg) scale(1.15)}}
-.sp{position:absolute;font-style:normal;font-size:22px;pointer-events:none;animation:tw 1.8s ease-in-out infinite}
-@keyframes tw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(25deg)}}
-h1{cursor:pointer}
-@media(prefers-reduced-motion:reduce){h1 .ch,h1 .em,.sp{animation:none}.sp{opacity:1}}
+@font-face{font-family:'MyFont';src:url('../../fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+body{margin:0;background:#5a3320;font-family:'MyFont',sans-serif;color:#5a3320;display:flex;flex-direction:column;align-items:center;min-height:100vh;justify-content:center}
+#wrap{position:relative;width:min(100vw,800px);aspect-ratio:2/1;border:5px solid #fff4dc;border-radius:12px;overflow:hidden;box-sizing:border-box;touch-action:manipulation}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(90,51,32,.45)}
+#ov:empty{display:none}
+.box{background:#fff4dc;border:5px solid #5a3320;border-radius:14px;box-shadow:0 5px 0 #5a3320;padding:10px 18px;text-align:center;max-width:94%;max-height:96%;overflow:auto;font-size:clamp(13px,2.6vw,20px)}
+.box h2{margin:0 0 6px;font-weight:400;font-size:1.5em}
+.box p{margin:6px 0}
+.q{font-size:1.2em;margin:6px 0}
+.sub{display:inline-block;background:#ffd23f;border:3px solid #5a3320;border-radius:16px;padding:0 10px}
+.btn{font-family:inherit;font-size:1.05em;color:#5a3320;background:#ffd23f;border:4px solid #5a3320;border-radius:12px;padding:6px 14px;margin:4px;cursor:pointer;box-shadow:0 4px 0 #5a3320;text-decoration:none;display:inline-block}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #5a3320}
+.btn.ok{background:#6bcb77}.btn.no{background:#ff8f8f}
+.fb{min-height:1.4em;margin:4px 0}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.tab{font-family:inherit;font-size:1em;color:#5a3320;background:#fff;border:4px solid #5a3320;border-radius:12px 12px 0 0;padding:4px 14px;cursor:pointer}
+.tab.on{background:#ffd23f}
+.qbar{height:10px;background:#fff;border:3px solid #5a3320;border-radius:8px;overflow:hidden;margin:4px 0}
+.qbar i{display:block;height:100%;width:100%;background:#3fb97a}
+#mute{position:absolute;right:6px;bottom:6px;font-size:18px;background:#fff4dc;border:3px solid #5a3320;border-radius:10px;cursor:pointer;z-index:3;padding:0 6px}
+a.home{margin-top:10px;color:#5a3320;background:#fff4dc;border:3px solid #5a3320;border-radius:12px;padding:4px 14px;text-decoration:none;font-size:18px}
 </style>
 </head>
 <body>
-<header><h1 id="title"><span class="em">🍗</span><span class="y" data-t="양념반"></span> <span class="f" data-t="후라이드반"></span> <span data-t="게임모음"></span><span class="em">🍗</span><i class="sp" style="left:6%;top:-16px">✨</i><i class="sp" style="left:30%;bottom:-14px;animation-delay:.6s">⭐</i><i class="sp" style="left:55%;top:-18px;animation-delay:1.1s">✨</i><i class="sp" style="left:80%;bottom:-14px;animation-delay:.3s">⭐</i><i class="sp" style="right:-14px;top:18%;animation-delay:1.4s">✨</i></h1></header>
-<main>
-  <aside class="panel me">
-    <canvas id="me" width="128" height="160"></canvas>
-    <div class="nm" id="nm">이름을 정해요!</div>
-    <button class="btn" id="edit">✏️ 캐릭터 꾸미기</button>
-  </aside>
-  <section class="board">
-    <h2>🍽️ 오늘의 메뉴</h2>
-    <div class="grid" id="grid"></div>
-    <p id="err"></p>
-  </section>
-</main>
-
-<div class="modal" id="modal"><div class="panel ed">
-  <h2>🧑‍🍳 나의 캐릭터 만들기</h2>
-  <div class="pv"><canvas id="pv" width="144" height="180"></canvas>
-    <input id="name" maxlength="8" placeholder="내 이름" autocomplete="off">
-    <div id="hint"></div></div>
-  <div id="opts"></div>
-  <div style="grid-column:1/-1;text-align:center"><button class="btn g" id="save">✅ 이대로 시작!</button></div>
-</div></div>
-
-<p style="text-align:center;margin:0 0 30px"><a href="nettest.html" style="color:#5a3320;font-size:16px;background:#fff4dc;border:3px solid #5a3320;border-radius:12px;padding:4px 14px;text-decoration:none">🔧 연결 테스트 (친구들끼리 접속이 되는지 확인)</a></p>
-<script src="shared.js"></script>
+<div id="wrap"><canvas id="c" width="800" height="400"></canvas><div id="ov"></div><button id="mute" tabindex="-1" title="소리 켜기/끄기 (M)">🔊</button></div>
+<a class="home" id="exit" href="../../index.html">🚪 나가기</a>
+<script src="../../firebase-config.js"></script>
+<script src="../../net.js"></script>
+<script src="../../shared.js"></script>
 <script>
-const $ = s => document.querySelector(s);
-let prof = Avatar.load(), cfg = prof ? { ...prof.cfg } : Avatar.defaults(), pending = null;
+const GAME_ID = 'runner';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), ov = document.getElementById('ov');
+const prof = Avatar.load() || { name: '친구', cfg: Avatar.defaults() };
+const W = 800, H = 400, G = 310, PX = 120, S = 3, HC = ['#ff5a4f', '#ffd23f', '#3fb97a', '#4d96ff', '#c77dff'];
 
-function paint(cv, c, s) {
-  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
-  Avatar.draw(x, c, (cv.width - 16 * s) / 2, (cv.height - 24 * s) / 2, s, 0);
-}
-function refreshMe() {
-  paint($('#me'), cfg, 5);
-  $('#nm').textContent = prof ? prof.name : '이름을 정해요!';
+// ===== 쉽게 바꿀 수 있는 설정 =====
+const DURATION = 120;   // 기본 달리기 시간(초)
+const GATE_EVERY = 24;  // 퀴즈 문이 나오는 간격(달린 시간 기준, 초)
+const QUIZ_SEC = 20;    // 퀴즈 제한 시간(초). 넘으면 오답 처리
+const AUTO_OK = 3;      // 정답 후 자동 출발까지(초)
+const AUTO_NG = 5;      // 오답 후 자동 출발까지(초) - 해설을 읽을 시간
+const TIME_BONUS = 5;   // 정답 시 늘어나는 시간(초)
+const MAXLIVES = 5;
+const SPEEDS = [300, 365, 440, 525, 620, 720]; // 레벨 1~6의 달리기 속도(px/초). 숫자를 키우면 더 빨라져요
+
+// [과목, 문제, 보기들, 정답 번호, 설명]
+const Q = [
+ ['수학','8 × 7 = ?',['54','56','64'],1,'8 × 7 = 56 이에요.'],
+ ['수학','36 ÷ 6 = ?',['5','6','7'],1,'6 × 6 = 36 이니까 36 ÷ 6 = 6!'],
+ ['수학','1 km는 몇 m일까요?',['100 m','1000 m','10 m'],1,'1 km = 1000 m 예요.'],
+ ['수학','2/5 에서 아래에 있는 수 5를 뭐라고 할까요?',['분자','분모','소수'],1,'아래 수는 분모, 위 수는 분자!'],
+ ['수학','300 + 450 = ?',['650','750','850'],1,'300 + 450 = 750 이에요.'],
+ ['수학','0.1이 5개이면 얼마일까요?',['0.5','5.0','0.05'],0,'0.1이 5개이면 0.5 예요.'],
+ ['수학','7 × 9 = ?',['56','63','72'],1,'7 × 9 = 63 이에요.'],
+ ['수학','48 ÷ 8 = ?',['6','7','8'],0,'8 × 6 = 48 이니까 48 ÷ 8 = 6!'],
+ ['수학','1 L는 몇 mL일까요?',['100 mL','1000 mL','10 mL'],1,'1 L = 1000 mL 예요.'],
+ ['수학','1 kg은 몇 g일까요?',['100 g','1000 g','10 g'],1,'1 kg = 1000 g 이에요.'],
+ ['수학','원의 중심에서 원 위의 한 점까지 이은 선분은?',['지름','반지름','둘레'],1,'중심에서 원 위의 점까지는 반지름!'],
+ ['수학','원의 지름은 반지름의 몇 배일까요?',['2배','3배','4배'],0,'지름은 반지름의 2배예요.'],
+ ['수학','3/4 에서 위에 있는 수 3을 뭐라고 할까요?',['분모','분자','소수'],1,'위 수는 분자, 아래 수는 분모!'],
+ ['수학','1/2 과 1/3 중 더 큰 수는?',['1/2','1/3','같아요'],0,'분자가 같으면 분모가 작을수록 커요. 1/2 이 더 커요!'],
+ ['수학','2시 30분에서 1시간 20분이 지나면?',['3시 40분','3시 50분','4시 10분'],1,'2시 30분 + 1시간 = 3시 30분, 거기에 20분을 더하면 3시 50분!'],
+ ['수학','0.7은 0.1이 몇 개일까요?',['7개','70개','0.7개'],0,'0.1이 7개이면 0.7 이에요.'],
+ ['수학','9 × 6 = ?',['54','56','63'],0,'9 × 6 = 54 예요.'],
+ ['수학','63 ÷ 9 = ?',['6','7','8'],1,'9 × 7 = 63 이니까 63 ÷ 9 = 7!'],
+ ['수학','네 각이 모두 직각이고 네 변의 길이가 모두 같은 사각형은?',['직사각형','정사각형','사다리꼴'],1,'정사각형이에요.'],
+ ['수학','4 × 25 = ?',['80','100','125'],1,'4 × 25 = 100 이에요.'],
+ ['수학','1200 − 700 = ?',['400','500','600'],1,'1200 − 700 = 500 이에요.'],
+ ['수학','3분은 몇 초일까요?',['30초','180초','300초'],1,'1분 = 60초 이니까 3분 = 180초!'],
+ ['수학','12 × 4 = ?',['44','48','52'],1,'12 × 4 = 48 이에요.'],
+ ['수학','25 × 3 = ?',['65','75','85'],1,'25 × 3 = 75 예요.'],
+ ['과학','자석의 같은 극끼리 가까이 하면?',['서로 끌어당겨요','서로 밀어내요','아무 일 없어요'],1,'같은 극은 밀어내고 다른 극은 끌어당겨요.'],
+ ['과학','나비의 한살이 순서는?',['알→애벌레→번데기→어른벌레','알→번데기→애벌레→어른벌레','애벌레→알→어른벌레→번데기'],0,'알→애벌레→번데기→어른벌레 순서예요.'],
+ ['과학','물이 얼면 무엇이 될까요?',['수증기','얼음','구름'],1,'물이 얼면 얼음(고체)이 돼요.'],
+ ['과학','소리는 물체가 어떻게 될 때 날까요?',['떨릴 때','가만히 있을 때','녹을 때'],0,'소리는 물체가 떨릴 때 나요.'],
+ ['과학','식물의 뿌리가 하는 일은?',['물을 빨아들여요','꽃가루를 만들어요','소리를 내요'],0,'뿌리는 물을 빨아들이고 식물을 지탱해요.'],
+ ['과학','지구 표면의 대부분을 차지하는 것은?',['육지','바다','사막'],1,'지구 표면의 약 70%는 바다예요.'],
+ ['과학','물질의 세 가지 상태가 아닌 것은?',['고체','기체','소리'],2,'물질의 상태는 고체, 액체, 기체예요.'],
+ ['과학','등뼈가 있는 동물은?',['지렁이','토끼','달팽이'],1,'토끼는 등뼈가 있는 동물이에요.'],
+ ['과학','식물의 줄기가 하는 일은?',['식물을 지탱하고 물을 옮겨요','꽃가루를 모아요','소리를 내요'],0,'줄기는 식물을 지탱하고 물이 지나가는 길이에요.'],
+ ['과학','곤충의 몸은 몇 부분으로 나뉠까요?',['2부분','3부분','4부분'],1,'곤충의 몸은 머리, 가슴, 배 3부분이에요.'],
+ ['과학','곤충의 다리는 모두 몇 개일까요?',['4개','6개','8개'],1,'곤충은 다리가 6개예요.'],
+ ['과학','빛이 물체를 지나가지 못할 때 생기는 것은?',['그림자','무지개','구름'],0,'빛이 막히면 그림자가 생겨요.'],
+ ['과학','자석에 붙는 물체는?',['철로 된 클립','플라스틱 자','나무 막대'],0,'철로 된 물체가 자석에 붙어요.'],
+ ['과학','나침반의 바늘 N극이 가리키는 방향은?',['북쪽','남쪽','동쪽'],0,'나침반 N극은 북쪽을 가리켜요.'],
+ ['과학','씨가 싹 트는 데 꼭 필요한 것은?',['물','소금','설탕'],0,'씨앗이 싹 트려면 물이 필요해요.'],
+ ['과학','소리가 클 때 물체의 떨림은 어떨까요?',['더 커요','더 작아요','똑같아요'],0,'큰 소리는 떨림이 커요.'],
+ ['과학','고체의 특징은?',['모양이 일정해요','그릇 모양대로 변해요','눈에 안 보여요'],0,'고체는 모양이 일정해요.'],
+ ['과학','개구리의 한살이 순서는?',['알→올챙이→개구리','올챙이→알→개구리','알→개구리→올챙이'],0,'알→올챙이→개구리 순서예요.'],
+ ['사회','지도에서 해가 뜨는 방향은?',['동쪽','서쪽','남쪽'],0,'해는 동쪽에서 떠요.'],
+ ['사회','바닷가에서 고기를 잡고 사는 마을은?',['농촌','어촌','산지촌'],1,'바닷가 마을은 어촌이에요.'],
+ ['사회','추석에 먹는 대표 음식은?',['송편','떡국','팥죽'],0,'추석에는 송편을 먹어요.'],
+ ['사회','지도의 기호가 무슨 뜻인지 모아 놓은 곳은?',['제목','범례','방위표'],1,'기호의 뜻을 모아 놓은 곳은 범례예요.'],
+ ['사회','옛날에 불과 연기로 급한 소식을 전한 방법은?',['봉수(봉화)','문자메시지','편지'],0,'봉수(봉화)로 먼 곳까지 소식을 전했어요.'],
+ ['사회','우리 고장의 옛이야기를 알 수 있는 방법이 아닌 것은?',['어르신께 여쭤보기','박물관 가기','게임 오래 하기'],2,'게임은 옛이야기를 알려주지 않아요.'],
+ ['사회','우리 고장의 모습을 간단히 그린 그림은?',['지도','일기','편지'],0,'고장의 모습을 그린 것은 지도예요.'],
+ ['사회','교통수단이 아닌 것은?',['기차','비행기','안경'],2,'안경은 교통수단이 아니에요.'],
+ ['사회','먼 곳의 소식을 빠르게 전하는 통신수단은?',['전화','수레','나룻배'],0,'전화는 빠른 통신수단이에요.'],
+ ['사회','농촌에서 주로 하는 일은?',['농사','고기잡이','광산 일'],0,'농촌에서는 농사를 지어요.'],
+ ['사회','산에서 나무를 키우고 약초를 캐는 마을은?',['산지촌','어촌','농촌'],0,'산에 있는 마을은 산지촌이에요.'],
+ ['사회','설날에 먹는 대표 음식은?',['떡국','송편','팥죽'],0,'설날에는 떡국을 먹어요.'],
+ ['사회','지도에서 위쪽은 보통 어느 방향일까요?',['북쪽','남쪽','동쪽'],0,'지도의 위쪽은 보통 북쪽이에요.'],
+ ['사회','해가 지는 방향은?',['서쪽','동쪽','북쪽'],0,'해는 서쪽으로 져요.'],
+ ['사회','우리나라 국기의 이름은?',['태극기','무궁화','한글'],0,'우리나라 국기는 태극기예요.'],
+ ['사회','우리나라 꽃은?',['무궁화','장미','튤립'],0,'우리나라 꽃은 무궁화예요.'],
+ ['사회','한글을 만든 임금은?',['세종대왕','이순신','광개토대왕'],0,'세종대왕이 한글을 만드셨어요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['설거지','설겆이','설것이'],0,'‘설거지’가 맞아요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['몇일','며칠','면칠'],1,'‘며칠’이 맞아요.'],
+ ['국어','"숙제를 ___ 하지?" 알맞은 말은?',['어떻게','어떡게','어떻해'],0,'‘어떻게’가 맞아요.'],
+ ['국어','맞는 문장은?',['공부가 안 돼요','공부가 안 되요','공부가 안 됀요'],0,'‘되어요’의 줄임말은 ‘돼요’예요.'],
+ ['국어','"감기가 빨리 ___ 좋겠어." 알맞은 말은?',['낳으면','낫으면','나으면'],2,'병이 나을 때는 ‘나으면’!'],
+ ['국어','맞춤법이 맞는 낱말은?',['금새','금세','금셰'],1,'‘금세’가 맞아요. (금시에의 준말)'],
+ ['국어','맞춤법이 맞는 낱말은?',['깨끗이','깨끗히','깨끗희'],0,'‘깨끗이’가 맞아요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['왠지','웬지','왜지'],0,'‘왠지’가 맞아요. (왜인지 → 왠지)'],
+ ['국어','맞는 표현은?',['안 돼요','안 되요','안돼여'],0,'‘안 돼요’가 맞아요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['희한하다','희안하다','히한하다'],0,'‘희한하다’가 맞아요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['일부러','일부로','일뿌러'],0,'‘일부러’가 맞아요.'],
+ ['국어','선생님이 우리를 ___. 알맞은 말은?',['가르쳐요','가르켜요','가리쳐요'],0,'공부를 알려 줄 때는 ‘가르쳐요’!'],
+ ['국어','손가락으로 달을 ___. 알맞은 말은?',['가리켜요','가르쳐요','가르켜요'],0,'방향이나 대상을 콕 짚을 때는 ‘가리켜요’!'],
+ ['국어','맞춤법이 맞는 낱말은?',['곰곰이','곰곰히','곰곰희'],0,'‘곰곰이’가 맞아요.'],
+ ['국어','"밝다"의 반대말은?',['어둡다','환하다','맑다'],0,'밝다 ↔ 어둡다'],
+ ['국어','"빠르다"의 반대말은?',['느리다','가볍다','크다'],0,'빠르다 ↔ 느리다'],
+ ['국어','띄어쓰기가 바른 문장은?',['아버지께서 집에 가신다','아버지께서집에 가신다','아버지께서 집에가신다'],0,'낱말과 낱말 사이를 띄어 써요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['설렘','설레임','설램'],0,'‘설렘’이 맞아요.'],
+ ['국어','맞춤법이 맞는 낱말은?',['낯설다','낮설다','낫설다'],0,'‘낯설다’가 맞아요.']
+];
+const shuffle = a => a.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+const bySub = {}; Q.forEach(q => (bySub[q[0]] = bySub[q[0]] || []).push(q));
+let pools = {}, subOrder = [], subIdx = 0;
+function nextQ() { // 과목을 돌아가며, 같은 문제는 다 쓰기 전까지 다시 안 나와요
+  if (subIdx >= subOrder.length) { subOrder = shuffle(Object.keys(bySub)); subIdx = 0; }
+  const sub = subOrder[subIdx++];
+  if (!pools[sub] || !pools[sub].length) pools[sub] = shuffle(bySub[sub]);
+  return pools[sub].pop();
 }
 
-// 게임 목록: games.json 에서 읽어와요
-fetch('games.json?v=' + Date.now()).then(r => r.json()).then(list => {
-  $('#grid').innerHTML = list.map(g =>
-    `<a class="card" href="${g.path}" style="--c:${g.color}"><div class="em">${g.emoji}</div><h3>${g.title}</h3><p>${g.desc}</p><span class="tag">${g.subject}</span></a>`
-  ).join('') + `<div class="card soon"><div class="em">👨‍🍳</div><h3>새 메뉴 준비 중</h3><p>선생님이 요리하고 있어요!</p></div>`;
-  document.querySelectorAll('.card:not(.soon)').forEach(a => a.addEventListener('click', e => {
-    if (!prof) { e.preventDefault(); pending = a.getAttribute('href'); openEd('먼저 이름과 캐릭터를 만들어요!'); }
-  }));
-}).catch(() => { $('#err').textContent = '게임 목록을 못 불러왔어요. (GitHub Pages나 로컬 서버에서 열어주세요)'; });
-
-// 캐릭터 편집기
-const ROWS = [['hairStyle', '머리 모양', ['짧은머리', '긴머리', '양갈래', '똥머리']], ['hair', '머리 색', 'hair'], ['skin', '피부색', 'skin'],
-  ['acc', '꾸미기', ['없음', '안경', '모자', '리본']], ['shirt', '옷 색', 'shirt'], ['bottom', '바지·치마 색', 'bottom'], ['shoe', '신발 색', 'shoe']];
-function buildOpts() {
-  const box = $('#opts'); box.innerHTML = '';
-  const add = (label, items, key, isSw) => {
-    const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `<b>${label}</b>`;
-    items.forEach((it, i) => {
-      const b = document.createElement('button'); b.type = 'button';
-      b.className = 'opt' + (isSw ? ' sw' : '') + ((key === 'gender' ? cfg.gender === it[0] : cfg[key] === i) ? ' on' : '');
-      if (isSw) { b.style.background = it; b.setAttribute('aria-label', label + ' ' + (i + 1)); } else b.textContent = key === 'gender' ? it[1] : it;
-      b.onclick = () => { if (key === 'gender') cfg.gender = it[0]; else cfg[key] = i; buildOpts(); paint($('#pv'), cfg, 6); };
-      d.appendChild(b);
-    });
-    box.appendChild(d);
-  };
-  add('성별', [['boy', '👦 남자'], ['girl', '👧 여자']], 'gender', false);
-  ROWS.forEach(([k, l, src]) => Array.isArray(src) ? add(l, src, k, false) : add(l, Avatar.COLORS[src], k, true));
+// ---------- 효과음 (WebAudio로 직접 만든 소리) ----------
+let AC, muted = false;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, d, type = 'square', v = .1, to = null, at = 0) {
+  if (muted) return; const a = ac(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d);
 }
-function openEd(msg) {
-  $('#name').value = prof ? prof.name : ''; $('#hint').textContent = msg || '';
-  buildOpts(); paint($('#pv'), cfg, 6); $('#modal').classList.add('on'); $('#name').focus();
+function noise(d, v = .2, fc = 1500) {
+  if (muted) return; const a = ac(); if (!a) return; const n = a.sampleRate * d | 0, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0);
+  for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = fc; g.gain.value = v; s.connect(f); f.connect(g); g.connect(a.destination); s.start();
 }
-$('#edit').onclick = () => openEd();
-$('#save').onclick = () => {
-  const n = $('#name').value.trim();
-  if (!n) { $('#hint').textContent = '이름을 적어주세요!'; $('#name').focus(); return; }
-  prof = { name: n, cfg: { ...cfg } }; Avatar.save(prof);
-  $('#modal').classList.remove('on'); refreshMe();
-  if (pending) location.href = pending;
+const SFX = {
+  jump: () => tone(300, .15, 'square', .09, 700), jump2: () => tone(520, .18, 'square', .09, 1200),
+  coin: () => { tone(988, .07, 'square', .07); tone(1319, .14, 'square', .07, null, .07); },
+  hit: () => { tone(200, .3, 'sawtooth', .14, 60); noise(.15, .12, 800); }, splash: () => { noise(.4, .25, 1800); tone(420, .25, 'sine', .1, 140); },
+  duck: () => noise(.12, .1, 3500), land: () => tone(130, .08, 'sine', .12, 70),
+  gate: () => { tone(660, .12, 'triangle', .14); tone(880, .22, 'triangle', .14, null, .12); },
+  right: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .08, null, i * .09)),
+  wrong: () => { tone(300, .2, 'square', .09, 150); tone(200, .3, 'square', .09, 100, .18); },
+  life: () => [880, 1175, 1568].forEach((f, i) => tone(f, .12, 'triangle', .12, null, i * .07)),
+  lvl: () => [440, 554, 659, 880].forEach((f, i) => tone(f, .1, 'square', .07, null, i * .06)),
+  tick: () => tone(1000, .05, 'square', .06), nag: () => tone(520, .07, 'triangle', .05, 380),
+  start: () => [392, 523, 659].forEach((f, i) => tone(f, .12, 'square', .08, null, i * .08)),
+  win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'square', .09, null, i * .12)),
+  over: () => [400, 330, 260, 180].forEach((f, i) => tone(f, .25, 'sawtooth', .09, null, i * .2))
 };
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && prof) $('#modal').classList.remove('on'); });
-refreshMe();
+const sfx = n => { try { SFX[n](); } catch (e) {} };
+const muteBtn = document.getElementById('mute');
+function toggleMute() { muted = !muted; muteBtn.textContent = muted ? '🔇' : '🔊'; }
+muteBtn.onpointerdown = e => e.preventDefault(); muteBtn.onclick = toggleMute;
 
-// 제목 글자 하나하나가 통통 튀게
-let _n = 0;
-document.querySelectorAll('#title [data-t]').forEach(el => {
-  el.innerHTML = [...el.dataset.t].map(ch => `<span class="ch" style="animation-delay:${(_n++ * 0.12).toFixed(2)}s">${ch}</span>`).join('');
+// ---------- 상태 ----------
+let st = 'ready', dist, y, vy, lives, base, right, asked, inv, time, bonusT, obs, coins, gates, nextX, lastGateT, sp = 300;
+let jumps = 0, duckUntil = 0, downHeld = false, duck = false, curLvl = 0, bannerT = 0, lastTick = 99, nObs = 0;
+let quizTimer = null, resumeTimer = null, last = 0;
+// ---- 뽀글머리 엄마: 뒤에서 쫓아와요 (레벨이 오를수록 가까워지고 빨라져요) ----
+const MOM_GAP = [64, 52, 40, 28, 16, 6]; // 레벨 1~6에서 엄마와 나 사이의 거리(px). 작을수록 가까워요
+const NAG = [
+  ['공부 안 하니?', '숙제 했니?', '방 정리는 했어?', '양치했니?', '핸드폰 그만 봐~', '책가방 쌌니?'],
+  ['밥 먹고 하자~', '학원 안 가니?', 'TV 꺼라~', '일기는 썼어?', '일찍 자야지~'],
+  ['시험 언제라고?', '엄마가 다 알아!', '거기 서라~!', '게임만 하지 말고!', '숙제 먼저야!'],
+  ['어디까지 도망갈래!', '너 이리 와~!', '엄마 화낸다?!', '당장 서!!', '공부해!! 공부!!']
+];
+const NAG_SET = [0, 0, 1, 2, 3, 3];
+let momGap = 70, momSurge = 0, momPh = 0, momMsg = '', momT = 0, nagT = 5, momAge = 0;
+function momSay(t, d = 2.2) { momMsg = t; momT = d; momAge = 0; sfx('nag'); }
+function momUpdate(dt, L) {
+  momGap += (Math.max(0, MOM_GAP[L] - momSurge) - momGap) * Math.min(1, dt * 3);
+  momPh += dt * (8 + L * 2.2); momSurge = Math.max(0, momSurge - 14 * dt); momAge += dt;
+  if (momT > 0) { momT -= dt; if (momT <= 0) momMsg = ''; }
+  nagT -= dt; if (nagT <= 0 && !momMsg) { momSay(pick(NAG[NAG_SET[L]]), 2.4); nagT = (L >= 3 ? 5 : 8) + Math.random() * 3; }
+}
+const lvl = () => Math.min(5, time / 20 | 0);
+const timeLeft = () => DURATION + bonusT - time;
+const curScore = () => base + (dist / 25 | 0);
+function clearT() { clearInterval(quizTimer); clearTimeout(resumeTimer); }
+
+// ---------- 코스: 달리는 동안 계속 만들어져요 ----------
+function addObs(t, x) {
+  const o = { t, x, c: HC[nObs++ % HC.length], h: 36 + (Math.random() * 28 | 0), w: 30, e: Math.random() < .5 ? '🐦' : '☁️' };
+  if (t === 'vault') { o.h = 130; o.w = 38; }
+  if (t === 'pit') o.w = 90 + Math.min(lvl(), 4) * 10 + (Math.random() * 10 | 0);
+  if (t === 'bird') o.w = 44;
+  obs.push(o);
+  for (let i = 0; i < 3; i++) {
+    const mid = i === 1, cy = t === 'vault' ? G - 150 : t === 'bird' ? G - 28 : t === 'pit' ? G - (mid ? 95 : 60) : G - 50 - (mid ? 62 : 22);
+    coins.push({ x: o.x + o.w / 2 - 42 + i * 42, y: cy, got: false });
+  }
+}
+const pick = a => a[Math.random() * a.length | 0];
+function singles(L) {
+  const a = ['hurdle', 'hurdle', 'pit'];
+  if (L >= 1) a.push('bird'); if (L >= 2) a.push('vault');
+  if (L >= 3) a.push('hurdle', 'pit', 'bird', 'vault'); return a;
+}
+function pairs(L) {
+  const a = [['hurdle', 'hurdle'], ['hurdle', 'bird'], ['bird', 'hurdle'], ['pit', 'hurdle']];
+  if (L >= 4) a.push(['hurdle', 'vault'], ['vault', 'bird'], ['pit', 'bird']); return a;
+}
+const gs = () => Math.max(sp, SPEEDS[lvl()]) * 1.08; // 장애물이 나올 때쯤의 속도에 맞춰 간격을 잡아요
+const gapAfter = t => gs() * (.95 + Math.random() * .5) + 70 + (t === 'vault' ? gs() * .4 : 0);
+const gapPair = t => gs() * (t === 'vault' ? 1.15 : .8) + 90;
+function spawn() {
+  while (nextX < dist + W + 600) {
+    if (time - lastGateT >= GATE_EVERY) { gates.push({ x: nextX, done: false }); nextX += 560; lastGateT = time; continue; }
+    const L = lvl(), types = (L >= 2 && Math.random() < .3 + .05 * L) ? pick(pairs(L)) : [pick(singles(L))];
+    let x = nextX;
+    types.forEach((t, i) => { if (i > 0) x += gapPair(types[i - 1]); addObs(t, x); });
+    nextX = x + gapAfter(types[types.length - 1]);
+  }
+}
+function reset() {
+  clearT(); dist = 0; y = 0; vy = 0; jumps = 0; duckUntil = 0; duck = false; lives = 3; base = 0; right = 0; asked = 0; inv = 0; time = 0; bonusT = 0;
+  curLvl = 0; bannerT = 0; lastTick = 99; nObs = 0; sp = 300; momGap = 70; momSurge = 0; momMsg = ''; momT = 0; nagT = 5; obs = []; coins = []; gates = []; nextX = 900; lastGateT = -6; spawn();
+}
+
+// ---------- 입력: 점프(스페이스 연속 2번 = 2단 점프) / 숙이기(↓) ----------
+function jump() {
+  if (st !== 'run') return;
+  if (y === 0) { vy = 640; jumps = 1; sfx('jump'); } else if (jumps === 1) { vy = 720; jumps = 2; sfx('jump2'); }
+}
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM') return toggleMute();
+  if (st === 'quiz' && /^(Digit|Numpad)[1-3]$/.test(e.code)) { answer(+e.code.slice(-1) - 1); return; }
+  if (e.repeat) return;
+  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) { e.preventDefault(); jump(); }
+  if (['ArrowDown', 'KeyS'].includes(e.code)) { e.preventDefault(); downHeld = true; }
 });
-$('#title').onclick = () => document.querySelectorAll('#title .ch').forEach((c, i) =>
-  c.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-20px) scale(1.25)' }, { transform: 'translateY(0)' }], { duration: 450, delay: i * 35 }));
+addEventListener('keyup', e => { if (['ArrowDown', 'KeyS'].includes(e.code)) downHeld = false; });
+addEventListener('blur', () => downHeld = false);
+let ps = null; // 터치: 톡 = 점프(두 번 = 2단), 아래로 쓸기 = 숙이기
+cv.addEventListener('pointerdown', e => { ps = { y: e.clientY }; });
+cv.addEventListener('pointerup', e => { if (!ps) return; if (e.clientY - ps.y > 35) duckUntil = time + .7; else jump(); ps = null; });
+cv.addEventListener('pointercancel', () => ps = null);
+
+// ---------- 화면(오버레이) ----------
+const box = h => { ov.innerHTML = `<div class="box">${h}</div>`; };
+const $id = i => document.getElementById(i);
+function showStart(tab = 'game') {
+  clearT(); st = 'ready'; reset();
+  const tabs = `<div class="tabs"><button class="tab${tab === 'game' ? ' on' : ''}" id="t-game">🏃 게임</button><button class="tab${tab === 'hof' ? ' on' : ''}" id="t-hof">🏆 명예의 전당</button></div>`;
+  if (tab === 'game') {
+    box(tabs + `<h2>🍗 치킨 허들 달리기 🍗</h2><p>${prof.name}(이)의 최고 기록: <b>${Scores.best(GAME_ID, prof.name)}</b>점<br>⏱ <b>${DURATION}초</b> 동안 달려요! 점점 빨라져요 🔥<br>👩 뒤에서 <b>뽀글머리 엄마</b>가 쫓아와요! 잔소리를 피해 달려요~<br><b>스페이스 / 터치</b> = 점프 · <b>연속 2번</b> = 2단 점프<br><b>↓ 방향키</b>(화면 아래로 쓸기) = 숙이기<br>퀴즈 문: 정답 <b>+100점 · ⏱+${TIME_BONUS}초</b>, 2문제마다 <b>❤️+1</b></p><button class="btn" id="go">출발!</button>`);
+    $id('go').onclick = () => { ac(); sfx('start'); ov.innerHTML = ''; reset(); st = 'run'; last = performance.now(); };
+  } else {
+    box(tabs + `<h2>🏆 명예의 전당</h2><div id="hof"></div>`);
+    Scores.render($id('hof'), GAME_ID, prof.name, 10);
+  }
+  $id('t-game').onclick = () => showStart('game'); $id('t-hof').onclick = () => showStart('hof');
+}
+
+let curQ = null;
+function quiz(g) {
+  st = 'quiz'; sfx('gate'); asked++; downHeld = false;
+  const q = nextQ(), opts = shuffle(q[2].map((t, i) => ({ t, i })));
+  curQ = { g, q, opts, ans: opts.findIndex(o => o.i === q[3]), done: false };
+  box(`<span class="sub">${q[0]}</span><div class="q">${q[1]}</div><div class="qbar"><i id="qb"></i></div>` +
+    opts.map((o, i) => `<button class="btn opt" data-i="${i}">${i + 1}. ${o.t}</button><br>`).join('') + `<div class="fb"></div>`);
+  ov.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.i));
+  const t0 = performance.now();
+  quizTimer = setInterval(() => {
+    const f = 1 - (performance.now() - t0) / (QUIZ_SEC * 1000), bar = $id('qb'); if (bar) bar.style.width = Math.max(0, f * 100) + '%';
+    if (f <= 0) answer(-1);
+  }, 100);
+}
+function answer(i) {
+  if (!curQ || curQ.done) return; curQ.done = true; clearInterval(quizTimer);
+  const { g, q, ans } = curQ, ok = i === ans;
+  ov.querySelectorAll('.opt').forEach(x => x.disabled = true);
+  const bs = ov.querySelectorAll('.opt'); if (bs[i]) bs[i].classList.add(ok ? 'ok' : 'no'); if (bs[ans]) bs[ans].classList.add('ok');
+  let msg = i < 0 ? '⏰ 시간 초과!' : ok ? '⭕ 정답! +100점' : '❌ 아쉬워요!';
+  sfx(ok ? 'right' : 'wrong');
+  momSay(ok ? pick(['어머~ 똑똑하네!', '오~ 공부 좀 했구나?', '잘했어~ 우리 새끼!']) : pick(['공부 좀 해라~', '쯧쯧… 숙제 했니?', '엄마랑 복습하자~']), 0); momT = 6;
+  if (ok) {
+    base += 100; right++; bonusT += TIME_BONUS; msg += ` · ⏱ +${TIME_BONUS}초`;
+    if (right % 2 === 0 && lives < MAXLIVES) { lives++; msg += ' · ❤️ +1!'; setTimeout(() => sfx('life'), 600); }
+  }
+  let sec = ok ? AUTO_OK : AUTO_NG;
+  const fb = ov.querySelector('.fb');
+  if (fb) fb.innerHTML = `${msg}<br><small>${q[4]}</small><br><small id="cd"></small> <button class="btn" id="nx">바로 출발!</button>`;
+  const go = () => { if (st !== 'quiz') return; clearTimeout(resumeTimer); ov.innerHTML = ''; g.done = true; curQ = null; inv = 1.5; st = 'run'; last = performance.now(); };
+  const nx = $id('nx'); if (nx) nx.onclick = go;
+  const tick = () => { const cd = $id('cd'); if (cd) cd.textContent = `⏱ ${sec}초 뒤에 자동으로 출발해요`; if (sec <= 0) go(); else { sec--; resumeTimer = setTimeout(tick, 1000); } };
+  tick();
+}
+
+$id('exit').onclick = e => { if ((st === 'run' || st === 'quiz') && !confirm('지금 나가면 이번 기록은 저장되지 않아요. 나갈까요?')) e.preventDefault(); };
+function finish(why) {
+  st = 'done'; clearT();
+  if (why === 'time') base += lives * 100;
+  const sc = curScore(), m = dist / 50 | 0; sfx(why === 'time' ? 'win' : 'over');
+  const r = sc > 0 ? Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: sc }) : { isBest: false, rank: 0, remote: null };
+  const useRemote = !!r.remote;
+  box(`<h2>${why === 'time' ? '⏰ 시간 끝! 대단해요!' : '😵 엄마한테 잡혔어요! 다시 도전!'}</h2><p>점수 <b>${sc}</b>점 · 🏃 ${m}m · 퀴즈 ${right}/${asked} 정답` +
+    `${why === 'time' ? `<br>남은 ❤️ 보너스 +${lives * 100}점` : ''}<br><span id="rk">${useRemote ? '🌐 순위를 계산하는 중…' : `${r.isBest ? '🎉 내 최고 기록!' : ''} ${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}`}</span></p>` +
+    `<div id="hof"></div><button class="btn" id="re">다시 달리기</button><button class="btn" id="hf">🏆 전체 순위</button><a class="btn" href="../../index.html">🚪 나가기</a>`);
+  if (useRemote) r.remote.then(x => { const e = $id('rk'); if (e) e.textContent = (x.isBest ? '🎉 내 최고 기록! ' : '') + (x.rank ? `🏆 우리 반 ${x.rank}위` : ''); }).catch(() => { const e = $id('rk'); if (e) e.textContent = `${r.isBest ? '🎉 내 최고 기록! ' : ''}(이 기기 ${r.rank}위 · 인터넷 연결이 안 돼서 우리 반 순위는 못 봤어요)`; });
+  Scores.render($id('hof'), GAME_ID, prof.name, 5);
+  $id('re').onclick = () => showStart('game'); $id('hf').onclick = () => showStart('hof');
+}
+
+// ---------- 게임 진행 ----------
+function update(dt) {
+  time += dt; sp += (SPEEDS[lvl()] - sp) * Math.min(1, dt * 2.5); dist += sp * dt; // 레벨이 오르면 속도가 확 올라가요
+  const L = lvl(); if (L !== curLvl) { curLvl = L; bannerT = 1.8; sfx('lvl'); momSay(['', '', '엄마도 빨라진다~!', '거기 서라~!!', '엄마가 간다~!!', '절대 안 놓쳐!!'][L] || '엄마도 간다~!', 2.2); }
+  momUpdate(dt, L);
+  if (bannerT > 0) bannerT -= dt;
+  const air0 = y > 0, d0 = duck;
+  duck = (downHeld || time < duckUntil) && y === 0;
+  if (duck && !d0) sfx('duck');
+  y += vy * dt; vy -= 1800 * dt; if (downHeld && y > 0) vy -= 2600 * dt; // 공중에서 ↓ = 빨리 내려오기
+  if (y <= 0) { y = 0; vy = 0; jumps = 0; if (air0) sfx('land'); }
+  if (inv > 0) inv -= dt;
+  spawn();
+  if (obs.length > 40) { obs = obs.filter(o => o.x > dist - 200); coins = coins.filter(c => c.x > dist - 200); gates = gates.filter(g => !g.done || g.x > dist - 200); }
+  const x1 = dist + PX + 10, x2 = dist + PX + 38, cx = (x1 + x2) / 2, top = G - y - (duck ? 42 : 66), bot = G - y;
+  if (inv <= 0) for (const o of obs) {
+    if (x2 <= o.x + 4 || x1 >= o.x + o.w - 4) continue;
+    let hit;
+    if (o.t === 'hurdle' || o.t === 'vault') hit = bot > G - o.h + 4;
+    else if (o.t === 'pit') hit = y < 10 && cx > o.x + 8 && cx < o.x + o.w - 8;
+    else hit = top < G - 58 && bot > G - 118;
+    if (hit) { lives--; inv = 1.5; momSurge = 28; momSay(pick(['그러게 조심하랬지!', '엄마가 뭐랬어~!', '앞을 보고 뛰어~!']), 2); sfx(o.t === 'pit' ? 'splash' : 'hit'); if (lives <= 0) return finish('life'); break; }
+  }
+  for (const c of coins) if (!c.got && x2 > c.x - 12 && x1 < c.x + 12 && bot > c.y - 12 && top < c.y + 12) { c.got = true; base += 10; sfx('coin'); }
+  for (const g of gates) if (!g.done && dist + PX >= g.x) return quiz(g);
+  const c = Math.ceil(timeLeft()); if (c <= 5 && c > 0 && c !== lastTick) { lastTick = c; sfx('tick'); }
+  if (timeLeft() <= 0) finish('time');
+}
+
+
+// ---------- 뽀글머리 엄마 그리기 (도트) ----------
+const MOM_ART = [
+  '..HhHhHhHH..', '.HhHhHhHhHH.', 'HhHhHhHhHhHH', 'hHhHhHhHhHhH', 'HHSSSSSSSSHH', 'HhSBBSSBBShH', 'hHSSESSESSHh', 'HhCSSSSSSChH',
+  '.hHSSMMSSHh.', '..HSSSSSSH..', '..TTTTTTTT..', '.TTAAAAAATT.', '.TTAAAAAATT.', '..TAAAAAAT..', '..KKKKKKKK..', '.KKKKKKKKKK.', '.KKKKKKKKKK.'
+];
+const MOM_COL = { H: '#5b2d12', h: '#8a4b22', S: '#ffd5b0', B: '#3a1e0c', E: '#3a1e0c', C: '#ff9aa2', M: '#d62839', T: '#ff6f91', A: '#fff7d6', K: '#6c5ce7' };
+function drawMom() {
+  const u = 3, running = st === 'run', f = running ? (momPh | 0) % 2 : 0, L = lvl();
+  const mx = Math.round(PX - momGap - 12 * u - 6), top = G - 21 * u + (running && f ? -u : 0);
+  const R = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(mx + x * u, top + y * u, w * u, h * u); };
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(mx + 3, G + 2, 12 * u, 5);
+  // 다리와 슬리퍼 (달릴 때 번갈아 움직여요)
+  const leg = (x, up) => { R('#ffd5b0', x, 17, 2, up ? 2 : 3); R('#ffb3c6', x - 1 + (up ? 2 : 0), up ? 19 : 20, 4, 1); };
+  if (running) { leg(3, f === 1); leg(7, f === 0); } else { leg(3, false); leg(7, false); }
+  // 뒤쪽 팔 (흔들흔들)
+  R('#ffd5b0', 0 - (f ? 1 : 0), 11, 1, 3);
+  for (let r = 0; r < MOM_ART.length; r++) for (let c = 0; c < 12; c++) { const ch = MOM_ART[r][c]; if (ch !== '.') R(MOM_COL[ch], c, r); }
+  // 앞쪽 팔 + 밀대(주걱) 번쩍!
+  const w = f ? 1 : 0;
+  R('#ffd5b0', 10, 11, 1, 1); R('#ffd5b0', 11, 10, 1, 1); R('#ffd5b0', 12, 9, 1, 1);
+  R('#c68b59', 12 + w, 3, 1, 6); R('#e0a878', 12 + w, 3, 1, 1);
+  if (L >= 2 && (momAge * 4 | 0) % 2 === 0) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('💢', mx + 2 * u, top - 4); }
+  // 말풍선
+  if (momMsg) {
+    ctx.font = (L >= 4 ? 20 : 17) + 'px MyFont'; ctx.textAlign = 'center';
+    const bw = Math.min(260, ctx.measureText(momMsg).width + 24), bh = 32, bx = Math.max(6, Math.min(W - bw - 6, mx - 10)), by = top - bh - 40;
+    ctx.globalAlpha = Math.min(.95, momAge * 8 + .4); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(bx + 10, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, 10); ctx.arcTo(bx + bw, by + bh, bx, by + bh, 10); ctx.arcTo(bx, by + bh, bx, by, 10); ctx.arcTo(bx, by, bx + bw, by, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx + 14, by + bh - 1); ctx.lineTo(mx + 28, by + bh - 1); ctx.lineTo(mx + 20, by + bh + 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(mx + 16, by + bh - 4, 11, 5);
+    ctx.fillStyle = L >= 3 ? '#d62839' : '#5a3320'; ctx.fillText(momMsg, bx + bw / 2, by + bh / 2 + 6); ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- 그리기 ----------
+function render() {
+  const sky = ctx.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#7fd4ff'); sky.addColorStop(1, '#e6f8ff');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, G);
+  ctx.fillStyle = '#ffe66d'; ctx.fillRect(660, 30, 50, 50); ctx.fillStyle = '#fff3a3'; ctx.fillRect(670, 40, 30, 30);
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 6; i++) { const cx = ((i * 260 - dist * 0.15) % 1560 + 1560) % 1560 - 200, cy = 40 + (i % 3) * 36; ctx.fillRect(cx, cy, 80, 18); ctx.fillRect(cx + 14, cy - 12, 44, 14); ctx.fillRect(cx + 8, cy + 18, 60, 10); }
+  for (let sx = 0; sx < W; sx += 10) {
+    const wx = sx + dist * 0.3; ctx.fillStyle = '#9be28f'; const h1 = 50 + Math.sin(wx / 90) * 26 + Math.sin(wx / 37) * 8; ctx.fillRect(sx, G - h1 - 20, 10, h1 + 20);
+    const wy = sx + dist * 0.55; ctx.fillStyle = '#5fcf80'; const h2 = 24 + Math.sin(wy / 60 + 2) * 14; ctx.fillRect(sx, G - h2, 10, h2);
+  }
+  ctx.font = '34px sans-serif'; ctx.textAlign = 'center';
+  for (let i = 0; i < 12; i++) { const tx = ((i * 190 - dist * 0.7) % 2280 + 2280) % 2280 - 100; ctx.fillText(i % 3 ? '🌳' : '🌸', tx, G - 6); }
+  ctx.fillStyle = '#e8745a'; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = '#d4604a'; ctx.fillRect(0, G, W, 6);
+  ctx.fillStyle = '#fff';
+  for (let k = 1; k <= 2; k++) for (let sx = -((dist) % 80); sx < W; sx += 80) ctx.fillRect(sx, G + k * 28, 44, 5);
+  // 속도선 (빠를수록 많이 보여요)
+  if (st === 'run' && sp > 400) { ctx.fillStyle = 'rgba(255,255,255,.55)'; const n = Math.min(10, (sp - 380) / 35 | 0);
+    for (let i = 0; i < n; i++) { const lx = ((i * 197 - dist * 1.6) % 900 + 900) % 900 - 100, ly = 90 + (i * 53) % 200; ctx.fillRect(lx, ly, sp / 9, 3); } }
+  // 퀴즈 문
+  for (const g of gates) { const gx = g.x - dist; if (gx < -60 || gx > W + 60) continue;
+    ctx.fillStyle = '#5a3320'; ctx.fillRect(gx - 6, G - 150, 8, 150); ctx.fillRect(gx + 40, G - 150, 8, 150);
+    ctx.fillStyle = g.done ? '#9aa' : '#ffd23f'; ctx.fillRect(gx - 12, G - 160, 66, 34); ctx.fillStyle = '#5a3320'; ctx.font = '26px MyFont'; ctx.fillText(g.done ? '✔' : '퀴즈?', gx + 21, G - 134); }
+  // 장애물
+  ctx.textAlign = 'center';
+  for (const o of obs) { const hx = o.x - dist; if (hx < -150 || hx > W + 60) continue;
+    if (o.t === 'hurdle') {
+      ctx.fillStyle = '#fff'; ctx.fillRect(hx, G - o.h, 5, o.h); ctx.fillRect(hx + 25, G - o.h, 5, o.h);
+      ctx.fillStyle = o.c; ctx.fillRect(hx - 4, G - o.h, 38, 10); ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 4; k++) ctx.fillRect(hx - 2 + k * 10, G - o.h, 4, 10);
+    } else if (o.t === 'vault') {
+      for (let k = 0; k < 2; k++) { const y0 = G - 65 * (k + 1); ctx.fillStyle = k ? '#e8923f' : '#c8642b'; ctx.fillRect(hx, y0, o.w, 65);
+        ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(hx, y0 + 60, o.w, 5); ctx.fillStyle = '#5a3320'; ctx.fillRect(hx, y0, o.w, 3); ctx.fillRect(hx, y0, 3, 65); ctx.fillRect(hx + o.w - 3, y0, 3, 65); }
+      ctx.fillStyle = '#ff5a4f'; ctx.fillRect(hx - 3, G - 138, o.w + 6, 10); ctx.fillStyle = '#5a3320'; ctx.fillRect(hx - 3, G - 138, o.w + 6, 2);
+      ctx.fillStyle = '#fff'; ctx.font = '16px MyFont'; ctx.fillText('2단', hx + o.w / 2, G - 28);
+    } else if (o.t === 'pit') {
+      ctx.fillStyle = '#2a6fb0'; ctx.fillRect(hx, G, o.w, 36); ctx.fillStyle = '#5bb8f5'; ctx.fillRect(hx + 4, G + 4, o.w - 8, 28);
+      ctx.fillStyle = '#d6f1ff'; for (let k = 0; k < o.w - 8; k += 10) ctx.fillRect(hx + 4 + k, G + 6 + (Math.sin(time * 5 + k / 8) * 2 | 0), 6, 3);
+    } else {
+      ctx.font = '44px sans-serif'; ctx.fillText(o.e, hx + o.w / 2, G - 76 + Math.sin(time * 8 + o.x) * 4);
+      if (hx < 460 && hx > 40 && time < 45) { ctx.font = '17px MyFont'; ctx.fillStyle = '#ff5a4f'; ctx.fillText('⬇ 숙여요!', hx + o.w / 2, G - 128); }
+    }
+  }
+  ctx.font = '22px sans-serif'; for (const c of coins) if (!c.got) { const cx = c.x - dist; if (cx > -20 && cx < W + 20) ctx.fillText('🍗', cx, c.y + 8); }
+  drawMom();
+  // 캐릭터
+  const hh = duck ? 24 * S * 0.6 : 24 * S;
+  if (!(inv > 0 && (inv * 12 | 0) % 2)) {
+    const fr = y > 0 ? 1 : (st === 'run' ? 1 + ((time * 10 | 0) % 2) : 0);
+    ctx.save(); ctx.translate(0, G - y); if (duck) ctx.scale(1, 0.6);
+    Avatar.draw(ctx, prof.cfg, PX, -24 * S + 2, S, fr); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(PX + 6, G + 2, Math.max(8, 36 - y / 6), 5);
+  ctx.fillStyle = '#fff4dc'; ctx.fillRect(PX + 24 - 36, G - y - hh - 20, 72, 18); ctx.fillStyle = '#5a3320'; ctx.font = '15px MyFont'; ctx.fillText(prof.name, PX + 24, G - y - hh - 6);
+  // HUD
+  ctx.textAlign = 'left'; ctx.font = '26px sans-serif'; ctx.fillText('❤️'.repeat(Math.max(0, lives)), 12, 36);
+  ctx.textAlign = 'right'; ctx.font = '28px MyFont'; ctx.fillStyle = '#5a3320'; ctx.fillText('⭐ ' + curScore(), W - 12, 36);
+  const tl = Math.max(0, timeLeft()), frac = Math.min(1, tl / (DURATION + bonusT));
+  ctx.fillStyle = '#fff4dc'; ctx.fillRect(250, 18, 300, 14); ctx.fillStyle = tl < 15 ? '#ff5a4f' : '#3fb97a'; ctx.fillRect(250, 18, 300 * frac, 14);
+  ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 3; ctx.strokeRect(250, 18, 300, 14);
+  ctx.textAlign = 'center'; ctx.font = '18px MyFont'; ctx.fillStyle = '#5a3320'; ctx.fillText(`⏱ ${Math.ceil(tl)}초 · Lv.${lvl() + 1}`, 400, 54);
+  if (bannerT > 0 && st === 'run') { ctx.globalAlpha = Math.min(1, bannerT); ctx.font = '36px MyFont'; ctx.fillStyle = '#ff5a4f'; ctx.fillText(`⚡ 레벨 ${lvl() + 1}! 나도 엄마도 빨라져요!`, 400, 115); ctx.globalAlpha = 1; }
+}
+
+function loop(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (st === 'run') update(dt);
+  render(); requestAnimationFrame(loop);
+}
+document.fonts.load('20px MyFont').finally(() => { showStart('game'); requestAnimationFrame(loop); });
 </script>
 </body>
 </html>
