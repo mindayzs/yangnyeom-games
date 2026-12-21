@@ -11,4 +11,4 @@ const YBG_FIREBASE = {
 };
 
 // 선생님 비밀번호: 명예의 전당에서 기록을 지울 때 써요. 꼭 다른 숫자로 바꿔 주세요!
-const YBG_TEACHER_PIN = '0000';
+const YBG_TEACHER_PIN = '7238';
