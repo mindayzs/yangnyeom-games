@@ -90,9 +90,9 @@ canvas#scene{width:100%;height:100%;display:block;cursor:none;touch-action:none}
   <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🏠 홈으로</a>
 </section>
 </main>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="../../shared.js"></script>
 <script src="../../questions.js"></script>
+<script src="../../firebase-config.js"></script>
 <script src="../../net.js"></script>
 <script src="logic.js"></script>
 <script>
@@ -146,7 +146,7 @@ function startTimer() { clearInterval(tickTimer); tickTimer = setInterval(() => 
 function setRoomLabel() { $('room').hidden = !roomCode; $('room').textContent = '방 코드 ' + roomCode; }
 $('solo').onclick = () => { ac(); setupEngine(); isHost = true; solo = true; ME = 'host'; engine.addPlayer('host', prof.name, prof.cfg); startTimer(); engine.start(); };
 $('mk').onclick = () => {
-  ac(); if (!Net.isLocal() && typeof Peer === 'undefined') return note('인터넷 연결을 확인해요.'); note('방을 만드는 중…'); setupEngine();
+  ac(); note('방을 만드는 중…'); setupEngine();
   hostApi = Net.host({ prefix: PREFIX,
     onReady: c => { roomCode = c; isHost = true; ME = 'host'; setRoomLabel(); startTimer(); engine.addPlayer('host', prof.name, prof.cfg); },
     onJoin: (id, h) => { if (!engine.addPlayer(id, h && h.name, h && h.cfg)) { hostApi.sendTo(id, { t: 'full' }); hostApi.kick(id); } },

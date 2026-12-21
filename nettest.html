@@ -38,20 +38,22 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
   </div>
   <div class="panel" id="result" hidden></div>
 </main>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="firebase-config.js"></script>
 <script src="net.js"></script>
 <script>
 const $ = i => document.getElementById(i);
+const FB = Net.mode() === 'firebase';
 const STEPS = {
-  lib: '연결 도구(PeerJS) 불러오기',
+  lib: FB ? '연결 도구(Firebase) 불러오기' : '연결 도구(PeerJS) 불러오기',
   server: '중계 서버에 연결하기',
-  peer: '기기끼리 직접 연결하기',
+  peer: FB ? '친구 기기와 이어지기' : '기기끼리 직접 연결하기',
   data: '데이터 주고받기 (핑)'
 };
+const MODE_NAME = { firebase: 'Firebase 중계 방식', peer: 'PeerJS 직접 연결 방식', local: '같은 컴퓨터 탭끼리(테스트용)' }[Net.mode()];
 const state = {}, notes = {};
 function setStep(k, v, note) { state[k] = v; if (note !== undefined) notes[k] = note; draw(); }
 function draw() {
-  $('steps').innerHTML = Object.keys(STEPS).map(k => {
+  $('steps').innerHTML = `<div class="step"><span class="ic">🔧</span><div>연결 방식: <b>${MODE_NAME}</b></div></div>` + Object.keys(STEPS).map(k => {
     const v = state[k], ic = v === 'ok' ? '✅' : v === 'bad' ? '❌' : v === 'run' ? '⏳' : '⬜';
     return `<div class="step ${v === 'ok' ? 'ok' : v === 'bad' ? 'bad' : ''}"><span class="ic">${ic}</span><div>${STEPS[k]}${notes[k] ? `<small>${notes[k]}</small>` : ''}</div></div>`;
   }).join('');
@@ -59,42 +61,45 @@ function draw() {
 function verdict() {
   const r = $('result'); r.hidden = false;
   if (state.data === 'ok') r.innerHTML = '🎉 <b>연결 성공!</b> 이 네트워크에서는 친구들끼리 게임을 할 수 있어요.';
-  else if (state.lib === 'bad') r.innerHTML = '😢 <b>연결 도구를 못 불러왔어요.</b><br>학교 인터넷이 외부 도구(unpkg.com)를 막고 있을 수 있어요. 정보 담당 선생님께 <b>unpkg.com</b> 허용을 요청해 보세요.';
-  else if (state.server === 'bad') r.innerHTML = '😢 <b>중계 서버에 연결하지 못했어요.</b><br>학교 방화벽이 <b>peerjs.com</b>(웹소켓)을 막고 있을 수 있어요. 정보 담당 선생님께 문의하거나, 다른 연결 방식(Firebase 등)으로 바꿀 수 있어요.';
-  else if (state.peer === 'bad') r.innerHTML = '😢 <b>기기끼리 직접 연결하지 못했어요.</b><br>학교 와이파이가 기기끼리의 통신(WebRTC)을 막고 있을 수 있어요. 이 경우 다른 연결 방식(Firebase 등)으로 바꾸면 해결돼요.';
+  else if (state.lib === 'bad') r.innerHTML = FB
+    ? '😢 <b>연결 도구를 못 불러왔어요.</b><br>학교 인터넷이 <b>gstatic.com</b>(구글 파일 서버)을 막고 있을 수 있어요. 정보 담당 선생님께 허용을 요청해 보세요.'
+    : '😢 <b>연결 도구를 못 불러왔어요.</b><br>학교 인터넷이 외부 도구(unpkg.com)를 막고 있을 수 있어요. 정보 담당 선생님께 <b>unpkg.com</b> 허용을 요청해 보세요.';
+  else if (state.server === 'bad') r.innerHTML = FB
+    ? '😢 <b>중계 서버에 연결하지 못했어요.</b><br>설정값(firebase-config.js)이 맞는지 확인해요. 맞다면 학교 인터넷이 <b>firebaseio.com</b>(웹소켓)을 막고 있을 수 있어요.'
+    : '😢 <b>중계 서버에 연결하지 못했어요.</b><br>학교 방화벽이 <b>peerjs.com</b>(웹소켓)을 막고 있을 수 있어요.';
+  else if (state.peer === 'bad') r.innerHTML = FB
+    ? '😢 <b>친구 기기를 찾지 못했어요.</b><br>방 코드를 다시 확인하고, 방을 만든 기기의 화면이 켜져 있는지 확인해요.'
+    : '😢 <b>기기끼리 직접 연결하지 못했어요.</b><br>학교 와이파이가 기기끼리의 통신(WebRTC)을 막고 있을 수 있어요.';
 }
 let hostApi = null, joinApi = null, pingTimer = null;
 function reset() { ['lib', 'server', 'peer', 'data'].forEach(k => { delete state[k]; delete notes[k]; }); $('result').hidden = true; }
 $('mk').onclick = () => {
   reset(); if (hostApi) hostApi.close(); clearInterval(pingTimer);
-  if (typeof Peer === 'undefined' && !Net.isLocal()) { setStep('lib', 'bad', 'unpkg.com 에서 불러오지 못했어요'); return verdict(); }
-  setStep('lib', 'ok'); setStep('server', 'run'); let peerId = null;
-  const t = setTimeout(() => { if (state.server === 'run') { setStep('server', 'bad', '10초 안에 연결되지 않았어요'); verdict(); } }, 10000);
+  setStep('lib', 'run'); setStep('server', 'run');
   hostApi = Net.host({ prefix: 'ybgtest-',
-    onReady: c => { clearTimeout(t); setStep('server', 'ok', '방 코드가 만들어졌어요'); $('code').textContent = c; $('codebox').hidden = false; setStep('peer', 'run', '기기 B가 입장하길 기다려요…'); },
-    onJoin: id => { peerId = id; setStep('peer', 'ok', '기기 B와 연결됐어요'); setStep('data', 'run', '신호를 보내는 중…');
-      let n = 0; pingTimer = setInterval(() => { n++; hostApi.sendTo(id, { t: 'ping', at: Date.now(), n }); }, 1000); },
+    onReady: c => { setStep('lib', 'ok'); setStep('server', 'ok', '방 코드가 만들어졌어요'); $('code').textContent = c; $('codebox').hidden = false; setStep('peer', 'run', '기기 B가 입장하길 기다려요…'); },
+    onJoin: id => { setStep('peer', 'ok', '기기 B와 연결됐어요'); setStep('data', 'run', '신호를 보내는 중…');
+      let n = 0; clearInterval(pingTimer); pingTimer = setInterval(() => { n++; hostApi.sendTo(id, { t: 'ping', at: Date.now(), n }); }, 1000); },
     onMsg: (id, m) => { if (m.t === 'pong') { const ms = Date.now() - m.at; setStep('data', 'ok', `왕복 ${ms}ms (${m.n}번째 신호)`); verdict(); } },
     onLeave: () => { clearInterval(pingTimer); notes.peer = '기기 B가 나갔어요'; draw(); },
-    onError: e => { clearTimeout(t); setStep('server', 'bad', '오류: ' + e); verdict(); } });
+    onError: e => { if (e === 'lib') setStep('lib', 'bad', '불러오지 못했어요'); else { setStep('lib', 'ok'); setStep('server', 'bad', '오류: ' + e); } verdict(); } });
 };
 $('jn').onclick = () => {
   reset(); if (joinApi) joinApi.close(); const code = $('cin').value.trim();
   if (code.length !== 4) { alert('4자리 방 코드를 입력해요!'); return; }
-  if (typeof Peer === 'undefined' && !Net.isLocal()) { setStep('lib', 'bad', 'unpkg.com 에서 불러오지 못했어요'); return verdict(); }
-  setStep('lib', 'ok'); setStep('server', 'run'); setStep('peer', 'run', '기기 A를 찾는 중…');
+  setStep('lib', 'run'); setStep('server', 'run'); setStep('peer', 'run', '기기 A를 찾는 중…');
   joinApi = Net.join({ prefix: 'ybgtest-', code, hello: { name: 'test' },
-    onServer: () => setStep('server', 'ok', '중계 서버는 연결됐어요'),
-    onOpen: () => { setStep('server', 'ok'); setStep('peer', 'ok', '기기 A와 연결됐어요'); setStep('data', 'run', '신호를 기다리는 중…'); },
+    onServer: () => { setStep('lib', 'ok'); setStep('server', 'ok', '중계 서버는 연결됐어요'); },
+    onOpen: () => { setStep('lib', 'ok'); setStep('server', 'ok'); setStep('peer', 'ok', '기기 A와 연결됐어요'); setStep('data', 'run', '신호를 기다리는 중…'); },
     onMsg: m => { if (m.t === 'ping') { joinApi.send({ t: 'pong', at: m.at, n: m.n }); setStep('data', 'ok', `신호를 받았어요 (${m.n}번째)`); verdict(); } },
     onClose: () => { notes.peer = '기기 A와 연결이 끊겼어요'; draw(); },
     onError: (kind, text) => {
-      if (kind === 'peer-unavailable') { setStep('server', 'ok', '중계 서버는 연결됐어요'); setStep('peer', 'bad', text); }
-      else if (kind === 'timeout') { if (state.server !== 'ok') setStep('server', 'bad', '시간 초과'); setStep('peer', 'bad', text); }
-      else { setStep('server', 'bad', text); }
+      if (kind === 'lib') setStep('lib', 'bad', '불러오지 못했어요');
+      else if (kind === 'peer-unavailable') { setStep('lib', 'ok'); setStep('server', 'ok', '중계 서버는 연결됐어요'); setStep('peer', 'bad', text); }
+      else if (kind === 'timeout') { setStep('lib', 'ok'); if (state.server !== 'ok') setStep('server', 'bad', '시간 초과'); setStep('peer', 'bad', text); }
+      else { setStep('lib', 'ok'); setStep('server', 'bad', text); }
       verdict(); } });
 };
 draw();
 </script>
-</body>
-</html>
+</body></html>
