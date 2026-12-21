@@ -9,6 +9,7 @@
 :root{--bg:#10101a;--pn:#1d1d31;--ln:#6c63a8;--tx:#f3eee0;--y:#ffd23f;--r:#ff6b5a;--g:#4cc38a}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:'MyFont',sans-serif;color:var(--tx);background:var(--bg);min-height:100vh;-webkit-user-select:none;user-select:none}
+.exit{margin-left:auto;order:9;background:#fff4dc;color:#5a3320;border:3px solid #5a3320;border-radius:10px;padding:2px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
 header{background:#171728;border-bottom:4px solid var(--ln);padding:6px 12px;display:flex;align-items:center;gap:10px}
 header a{text-decoration:none;font-size:26px}header b{font-weight:400;font-size:22px}
 #room{margin-left:auto;background:var(--y);color:#3a2a10;border-radius:10px;padding:2px 10px;font-size:18px}
@@ -50,7 +51,7 @@ canvas#scene{width:100%;height:100%;display:block;cursor:none;touch-action:none}
 </style>
 </head>
 <body>
-<header><a href="../../index.html">🏠</a><b id="gtitle">🔦 한밤의 학교 탐방</b><span id="room" hidden></span></header>
+<header><b id="gtitle">🔦 한밤의 학교 탐방</b><span id="room" hidden></span><a class="exit" id="exit" href="../../index.html">🚪 나가기</a></header>
 <main>
 <section id="s-menu" class="panel">
   <div class="tabs"><button class="tab on" id="tb-start">🎮 시작</button><button class="tab" id="tb-hof">🏆 명예의 전당</button></div>
@@ -87,7 +88,7 @@ canvas#scene{width:100%;height:100%;display:block;cursor:none;touch-action:none}
   <h2 id="endTitle" style="font-weight:400;margin:4px 0"></h2><div id="endInfo"></div><div class="chips" id="endP" style="margin:8px 0"></div>
   <div id="endHof"></div>
   <button class="btn g" id="again" hidden>🔁 한 번 더!</button><div id="wait2">방장이 다시 시작하길 기다려요…</div>
-  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🏠 홈으로</a>
+  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🚪 나가기</a>
 </section>
 </main>
 <script src="../../shared.js"></script>
@@ -158,6 +159,12 @@ $('jn').onclick = () => {
     onOpen: id => { ME = id; roomCode = c; setRoomLabel(); }, onMsg: deliver,
     onClose: () => { if (rejected) { joinApi = null; return; } alert('방장이 나갔어요. 처음 화면으로 돌아가요.'); location.reload(); }, onError: (k, t) => note(t) });
 };
+$('exit').onclick = e => {
+  if (!hostApi && !joinApi && !solo) return;
+  const msg = solo ? '혼자 연습을 그만하고 나갈까요?' : isHost ? '방장이 나가면 방이 사라져서 모두 나가게 돼요. 나갈까요?' : '방에서 나갈까요?';
+  if (!confirm(msg)) { e.preventDefault(); return; }
+  try { clearInterval(tickTimer); if (hostApi) hostApi.close(); if (joinApi) joinApi.close(); } catch (err) {}
+};
 $('start').onclick = () => engine.start();
 $('again').onclick = () => { engine.reset(); if (solo) engine.start(); };
 $('tb-start').onclick = () => { $('menu-start').hidden = false; $('menu-hof').hidden = true; $('tb-start').classList.add('on'); $('tb-hof').classList.remove('on'); };
@@ -224,7 +231,11 @@ function renderEnd() {
   const r = S.result; if (!r) return;
   $('endTitle').textContent = r.win ? '🎉 탈출 성공! 모두 함께 학교를 빠져나왔어요!' : '😱 시간 초과… 학교에 갇혔어요!';
   let rank = '';
-  if (!endSaved) { endSaved = true; sfx(r.win ? 'win' : 'lose'); if (r.score > 0) { const x = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: r.score }); rank = (x.isBest ? '🎉 내 최고 기록! ' : '') + `🏆 명예의 전당 ${x.rank}위`; } }
+  if (!endSaved) { endSaved = true; sfx(r.win ? 'win' : 'lose'); if (r.score > 0) {
+    const x = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: r.score });
+    if (x.remote) { rank = '<span id="rk">🌐 순위를 계산하는 중…</span>'; x.remote.then(y => { const e = $('rk'); if (e) e.textContent = (y.isBest ? '🎉 내 최고 기록! ' : '') + (y.rank ? `🏆 우리 반 ${y.rank}위` : ''); }).catch(() => { const e = $('rk'); if (e) e.textContent = `(이 기기 ${x.rank}위 · 인터넷 연결이 안 돼서 우리 반 순위는 못 봤어요)`; }); }
+    else rank = (x.isBest ? '🎉 내 최고 기록! ' : '') + `🏆 명예의 전당 ${x.rank}위`;
+  } }
   $('endInfo').innerHTML = `<p>탈출한 방 <b>${r.cleared}/${S.rooms}</b> · 남은 시간 <b>${fmt(r.timeLeft)}</b><br>팀 점수 <b>${r.score}</b>점 ${rank ? '<br>' + rank : ''}</p>`;
   $('endP').innerHTML = S.players.map(p => chipHtml(p, false)).join(''); paintChips($('endP'), S.players);
   Scores.render($('endHof'), GAME_ID, prof.name, 5);

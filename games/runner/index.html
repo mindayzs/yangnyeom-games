@@ -26,12 +26,14 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .qbar{height:10px;background:#fff;border:3px solid #5a3320;border-radius:8px;overflow:hidden;margin:4px 0}
 .qbar i{display:block;height:100%;width:100%;background:#3fb97a}
 #mute{position:absolute;right:6px;bottom:6px;font-size:18px;background:#fff4dc;border:3px solid #5a3320;border-radius:10px;cursor:pointer;z-index:3;padding:0 6px}
-a.home{margin-top:10px;color:#fff4dc;text-decoration:none;font-size:18px}
+a.home{margin-top:10px;color:#5a3320;background:#fff4dc;border:3px solid #5a3320;border-radius:12px;padding:4px 14px;text-decoration:none;font-size:18px}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="c" width="800" height="400"></canvas><div id="ov"></div><button id="mute" tabindex="-1" title="소리 켜기/끄기 (M)">🔊</button></div>
-<a class="home" href="../../index.html">🏠 홈으로</a>
+<a class="home" id="exit" href="../../index.html">🚪 나가기</a>
+<script src="../../firebase-config.js"></script>
+<script src="../../net.js"></script>
 <script src="../../shared.js"></script>
 <script>
 const GAME_ID = 'runner';
@@ -290,14 +292,17 @@ function answer(i) {
   tick();
 }
 
+$id('exit').onclick = e => { if ((st === 'run' || st === 'quiz') && !confirm('지금 나가면 이번 기록은 저장되지 않아요. 나갈까요?')) e.preventDefault(); };
 function finish(why) {
   st = 'done'; clearT();
   if (why === 'time') base += lives * 100;
   const sc = curScore(), m = dist / 50 | 0; sfx(why === 'time' ? 'win' : 'over');
-  const r = sc > 0 ? Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: sc }) : { isBest: false, rank: 0 };
+  const r = sc > 0 ? Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: sc }) : { isBest: false, rank: 0, remote: null };
+  const useRemote = !!r.remote;
   box(`<h2>${why === 'time' ? '⏰ 시간 끝! 대단해요!' : '😵 쓰러졌어요! 다시 도전!'}</h2><p>점수 <b>${sc}</b>점 · 🏃 ${m}m · 퀴즈 ${right}/${asked} 정답` +
-    `${why === 'time' ? `<br>남은 ❤️ 보너스 +${lives * 100}점` : ''}<br>${r.isBest ? '🎉 내 최고 기록!' : ''} ${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}</p>` +
-    `<div id="hof"></div><button class="btn" id="re">다시 달리기</button><button class="btn" id="hf">🏆 전체 순위</button><a class="btn" href="../../index.html">홈으로</a>`);
+    `${why === 'time' ? `<br>남은 ❤️ 보너스 +${lives * 100}점` : ''}<br><span id="rk">${useRemote ? '🌐 순위를 계산하는 중…' : `${r.isBest ? '🎉 내 최고 기록!' : ''} ${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}`}</span></p>` +
+    `<div id="hof"></div><button class="btn" id="re">다시 달리기</button><button class="btn" id="hf">🏆 전체 순위</button><a class="btn" href="../../index.html">🚪 나가기</a>`);
+  if (useRemote) r.remote.then(x => { const e = $id('rk'); if (e) e.textContent = (x.isBest ? '🎉 내 최고 기록! ' : '') + (x.rank ? `🏆 우리 반 ${x.rank}위` : ''); }).catch(() => { const e = $id('rk'); if (e) e.textContent = `${r.isBest ? '🎉 내 최고 기록! ' : ''}(이 기기 ${r.rank}위 · 인터넷 연결이 안 돼서 우리 반 순위는 못 봤어요)`; });
   Scores.render($id('hof'), GAME_ID, prof.name, 5);
   $id('re').onclick = () => showStart('game'); $id('hf').onclick = () => showStart('hof');
 }

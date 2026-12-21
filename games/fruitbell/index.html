@@ -10,6 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:'MyFont',sans-serif;color:var(--b);min-height:100vh;background-color:#fff8ec;
  background-image:linear-gradient(90deg,rgba(255,90,79,.18) 50%,transparent 50%),linear-gradient(rgba(255,90,79,.18) 50%,transparent 50%);background-size:56px 56px}
+.exit{margin-left:auto;order:9;background:#fff4dc;color:#5a3320;border:3px solid #5a3320;border-radius:10px;padding:2px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
 header{background:repeating-linear-gradient(90deg,var(--r) 0 40px,#fff 40px 80px);border-bottom:5px solid var(--b);padding:8px 12px;display:flex;align-items:center;gap:10px}
 header b{background:var(--c);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
 header a{text-decoration:none;font-size:26px}#room{margin-left:auto;background:var(--y);border:4px solid var(--b);border-radius:12px;padding:2px 10px;font-size:18px}
@@ -40,7 +41,7 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
 </style>
 </head>
 <body>
-<header><a href="../../index.html">🏠</a><b>🍓 과일 종 울리기</b><span id="room" hidden></span></header>
+<header><b>🍓 과일 종 울리기</b><span id="room" hidden></span><a class="exit" id="exit" href="../../index.html">🚪 나가기</a></header>
 <main>
 <section id="s-menu" class="panel">
   <div style="font-size:22px">안녕, <b id="who"></b>! 🔔</div>
@@ -62,7 +63,7 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
 <section id="s-end" class="panel" hidden>
   <h2 style="font-weight:400">🏆 게임 끝!</h2><div id="rank"></div>
   <button class="btn g" id="again" hidden>🔁 한 번 더!</button><div id="wait2">방장이 다시 시작하길 기다려요…</div>
-  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🏠 홈으로</a>
+  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🚪 나가기</a>
 </section>
 </main>
 <div id="toast"></div>
@@ -171,6 +172,11 @@ $('bell').addEventListener('pointerdown', ring);
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); ring(); } });
 $('mk').onclick = () => { note('방을 만드는 중…'); hostRoom(); };
 $('jn').onclick = () => { const c = $('cin').value.trim(); if (c.length !== 4) return note('4자리 방 코드를 입력해요!'); note('들어가는 중…'); joinRoom(c); };
+$('exit').onclick = e => {
+  if (!hostApi && !joinApi) return;
+  if (!confirm(isHost ? '방장이 나가면 방이 사라져서 모두 나가게 돼요. 나갈까요?' : '방에서 나갈까요?')) { e.preventDefault(); return; }
+  try { if (hostApi) hostApi.close(); if (joinApi) joinApi.close(); } catch (err) {}
+};
 $('start').onclick = startGame;
 $('again').onclick = () => { phase = 'lobby'; clearTimeout(timer); broadcast(); };
 </script>

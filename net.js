@@ -62,7 +62,7 @@ const Net = (() => {
         const s = JSON.stringify(m), u = {}; ids.forEach(id => { u['down/' + id + '/' + ref.push().key] = { s }; }); ref.update(u);
       },
       kick: id => { if (!known[id]) return; delete known[id]; setTimeout(() => { if (ref) { ref.child('clients/' + id).remove(); ref.child('down/' + id).remove(); } }, 600); },
-      close: () => { closed = true; clearTimeout(timer); if (ref) { try { ref.onDisconnect().cancel(); ref.remove(); } catch (e) {} } }
+      close: () => { closed = true; clearTimeout(timer); if (ref) { try { ref.remove(); } catch (e) {} } }
     };
     const open = c => {
       tries++; const r = db.ref('rooms/' + opts.prefix + c);
@@ -123,7 +123,7 @@ const Net = (() => {
     }).catch(e => err(/load|timeout/.test(String(e && e.message)) ? 'lib' : 'network', /load|timeout/.test(String(e && e.message)) ? LIB_MSG : '연결 오류: network'));
     return {
       send: m => { if (ref && opened && !closed) ref.child('up').push({ f: cid, s: JSON.stringify(m) }); },
-      close: () => { closed = true; clearTimeout(timer); if (me) { try { me.onDisconnect().cancel(); me.remove(); } catch (e) {} } }
+      close: () => { closed = true; clearTimeout(timer); if (me) { try { me.remove(); } catch (e) {} } }
     };
   }
 
@@ -204,5 +204,6 @@ const Net = (() => {
     return { send: m => ch.postMessage({ to: 'host', from: id, kind: 'msg', msg: m }), close: () => { ch.postMessage({ to: 'host', from: id, kind: 'leave' }); ch.close(); } };
   }
 
-  return { host, join, isLocal, mode };
+  const db = () => mode() === 'firebase' ? loadFb() : Promise.reject(new Error('no firebase'));
+  return { host, join, isLocal, mode, db };
 })();

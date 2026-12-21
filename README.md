@@ -58,9 +58,16 @@ Scores.clear('게임id');                                                       
 ## Firebase 연결 (친구들끼리 접속)
 1. Firebase 콘솔에서 프로젝트 → Realtime Database(싱가포르) 만들기 → 규칙을 아래로 바꿔 게시
 ```
-{ "rules": { "rooms": { "$room": { ".read": true, ".write": true } } } }
+{ "rules": { "rooms": { "$room": { ".read": true, ".write": true } }, "scores": { "$game": { ".read": true, ".write": true } } } }
 ```
 2. 프로젝트 설정 → 웹 앱 등록 → `firebaseConfig` 의 값(apiKey, authDomain, databaseURL, projectId, appId)을 `firebase-config.js` 에 붙여 넣기
 3. 올린 뒤 `nettest.html` 에서 두 기기로 연결 확인 (맨 윗줄에 "Firebase 중계 방식"이라고 나오면 적용된 거예요)
 - 방 데이터는 방장이 나가면 자동으로 지워져요. 무료 한도(동시 접속 100명)로 한 반이 쓰기에 충분해요.
 - 주소 뒤에 `?net=peer` 를 붙이면 예전 직접 연결 방식, `?net=local` 은 같은 컴퓨터 탭끼리 테스트예요.
+
+## 명예의 전당 (우리 반 공유 순위)
+- Firebase가 연결돼 있으면 기록이 `scores/<게임이름>` 에 저장돼서 모든 기기에서 같은 순위표가 보여요. 같은 이름은 최고 기록 1개만 남아요.
+- 연결이 안 되면 이 기기의 기록(📱)으로 보여 줘요.
+- 선생님 관리: 순위표 맨 아래 🔒 선생님 → 비밀번호(`firebase-config.js` 의 `YBG_TEACHER_PIN`) → 한 명씩 ✕ 삭제 또는 '이 게임 기록 모두 지우기'.
+- 비밀번호는 저장소가 공개라서 파일을 열어 보면 보여요. 3학년 수업용 정도의 안전장치예요.
+- 각 게임 오른쪽 위/아래의 🚪 나가기: 방에 있으면 확인 후 방에서 나가요(방장이 나가면 방이 사라져요).
