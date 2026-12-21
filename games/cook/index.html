@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>요리 대결 – 똑같이 만들기</title>
+<style>
+@font-face{font-family:'MyFont';src:url('../../fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--b:#5a3320;--c:#fff4dc;--y:#ffd23f;--r:#ff5a4f;--g:#3fb97a}
+*{box-sizing:border-box}
+body{margin:0;font-family:'MyFont',sans-serif;color:var(--b);min-height:100vh;background-color:#fff8ec;
+ background-image:linear-gradient(90deg,rgba(255,138,92,.2) 50%,transparent 50%),linear-gradient(rgba(255,138,92,.2) 50%,transparent 50%);background-size:56px 56px}
+.exit{margin-left:auto;order:9;background:#fff4dc;color:#5a3320;border:3px solid #5a3320;border-radius:10px;padding:2px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
+header{background:repeating-linear-gradient(90deg,#ff8a5c 0 40px,#fff 40px 80px);border-bottom:5px solid var(--b);padding:8px 12px;display:flex;align-items:center;gap:10px}
+header b{background:var(--c);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
+#room{margin-left:auto;background:var(--y);border:4px solid var(--b);border-radius:12px;padding:2px 10px;font-size:18px}
+main{max-width:860px;margin:12px auto;padding:0 10px}
+.panel{background:var(--c);border:5px solid var(--b);border-radius:16px;box-shadow:0 6px 0 var(--b);padding:12px;text-align:center;margin-bottom:12px}
+.btn{font-family:inherit;font-size:20px;color:var(--b);background:var(--y);border:4px solid var(--b);border-radius:12px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 0 var(--b);margin:4px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--b)}.btn.g{background:var(--g);color:#fff}.btn.r{background:var(--r);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4px solid var(--b);border-radius:10px;padding:6px;letter-spacing:4px}
+#msg{color:var(--r);min-height:24px;margin:6px 0 0}
+.rule{font-size:16px;line-height:1.55;background:#fff;border:3px dashed var(--b);border-radius:12px;padding:8px;margin-top:10px}
+.pls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pl{background:#fff;border:4px solid var(--b);border-radius:12px;padding:4px 8px;min-width:92px;position:relative}
+.pl.me{background:#fff3b0;border-color:var(--r)}.pl canvas{display:block;margin:0 auto;background:#bde7ff;border-radius:8px;image-rendering:pixelated}
+.pl b{display:block;font-weight:400;font-size:15px}.pl span{font-size:18px}.pl small{display:block;font-size:14px;min-height:18px}
+#code{font-size:56px;letter-spacing:8px;background:#fff;border:4px dashed var(--b);border-radius:14px;display:inline-block;padding:0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:22px}
+.top #tm{background:#fff;border:3px solid var(--b);border-radius:10px;padding:0 12px;min-width:84px}
+.top #tm.hot{background:#ffc9c4;color:#c0392b}
+.grid{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.box{background:#fff;border:4px solid var(--b);border-radius:14px;padding:6px 8px}
+.box h3{margin:0 0 4px;font-weight:400;font-size:18px}
+.box canvas{display:block;width:min(42vw,230px);height:auto;background:#fff9ea;border-radius:10px}
+.box.me{border-color:var(--r);background:#fff3b0}
+#pal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 4px}
+.it{font-family:inherit;color:var(--b);background:#fff;border:4px solid var(--b);border-radius:12px;padding:2px 6px 4px;cursor:pointer;box-shadow:0 3px 0 var(--b);font-size:14px;min-width:76px}
+.it canvas{display:block;margin:0 auto;width:68px;height:46px}
+.it.sel{background:var(--y);border-color:var(--r);transform:translateY(-3px)}
+.it:active{transform:translateY(2px)}
+.big{font-size:30px;margin:2px 0 8px}
+.cdn{font-size:84px;line-height:1;color:var(--r);margin:6px 0}
+#ck{display:block;margin:0 auto;width:min(94vw,640px);height:auto;background:linear-gradient(#ffe9c2,#ffd9a0);border:4px solid var(--b);border-radius:14px;cursor:pointer;touch-action:manipulation}
+.rr{display:flex;align-items:center;gap:10px;background:#fff;border:4px solid var(--b);border-radius:12px;padding:4px 10px;margin:6px 0;text-align:left}
+.rr.me{background:#fff3b0;border-color:var(--r)}
+.rr canvas{width:78px;height:auto;background:#fff9ea;border-radius:8px;flex:none}
+.rr .t{flex:1;font-size:17px;line-height:1.3}.rr .t b{font-weight:400;font-size:19px}.rr .p{font-size:26px;color:var(--g);white-space:nowrap}
+.rk{display:flex;align-items:center;justify-content:center;gap:10px;font-size:24px;margin:6px 0}
+#note{min-height:24px;color:var(--r);font-size:17px}
+/* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
+.rule,.rr .t small{font-family:var(--body,'MyFont',sans-serif)}
+</style>
+</head>
+<body>
+<header><b>👨‍🍳 요리 대결</b><span id="room" hidden></span><a class="exit" id="exit" href="../../index.html">🚪 나가기</a></header>
+<main>
+<section id="s-menu" class="panel">
+  <div style="font-size:22px">안녕, <b id="who"></b>! 👨‍🍳</div>
+  <button class="btn g" id="mk">🏠 방 만들기</button><br>
+  <input id="cin" inputmode="numeric" maxlength="4" placeholder="0000"><button class="btn" id="jn">🚪 입장하기</button>
+  <div id="msg"></div>
+  <div class="rule">🍕🍔 주문 그림을 보고 <b>똑같이</b> 만들어요! 정확할수록, 빠를수록 점수↑<br>
+    라운드: 🍕 피자 → 🍔 햄버거 → <b>🍗 치킨 굽기(보너스!)</b> → 🍕 피자(어려움) → 🍔 햄버거(어려움)<br>
+    친구 1~5명과 대결해요. 혼자서도 연습할 수 있어요!</div>
+  <button class="btn" id="hofb">🏆 명예의 전당</button>
+  <div id="hofbox" hidden style="margin-top:6px"></div>
+</section>
+<section id="s-lobby" class="panel" hidden>
+  <div>친구들에게 이 방 코드를 알려줘요!</div><div id="code"></div>
+  <h3 style="font-weight:400">👥 모인 친구들</h3><div class="pls" id="lobbyP"></div>
+  <button class="btn g" id="start" hidden>▶ 요리 시작!</button><div id="wait">방장이 시작하길 기다려요…</div>
+</section>
+<section id="s-play" hidden>
+  <div class="panel"><div class="top"><span id="rtitle"></span><span id="tm">⏱</span></div></div>
+  <div class="panel"><div class="pls" id="playP"></div></div>
+  <div class="panel" id="stage"></div>
+</section>
+<section id="s-end" class="panel" hidden>
+  <h2 style="font-weight:400;margin:0 0 6px">🏆 요리 대결 끝!</h2><div id="rank"></div>
+  <div id="endmsg" style="min-height:24px"></div><div id="endHof"></div>
+  <button class="btn g" id="again" hidden>🔁 한 번 더!</button><div id="wait2">방장이 다시 시작하길 기다려요…</div>
+  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🚪 나가기</a>
+</section>
+</main>
+<script src="../../shared.js"></script>
+<script src="../../firebase-config.js"></script>
+<script src="../../net.js"></script>
+<script>
+const GAME_ID = 'cook', MAXP = 6, COUNT_MS = 3200, RES_MS = 8000;
+// 라운드 순서: 맨 위 숫자만 바꾸면 순서·난이도를 바꿀 수 있어요 (lv 0=쉬움, 1=어려움)
+const ROUNDS = [{ k: 'pizza', lv: 0 }, { k: 'burger', lv: 0 }, { k: 'bonus' }, { k: 'pizza', lv: 1 }, { k: 'burger', lv: 1 }];
+const INFO = { pizza: ['🍕', '피자 만들기'], burger: ['🍔', '햄버거 만들기'], bonus: ['🍗', '치킨 굽기 (보너스!)'] };
+const ING = { bunB: '아래 빵', patty: '패티', cheese: '치즈', lettuce: '양상추', tomato: '토마토', onion: '양파', pickle: '피클', egg: '달걀', bunT: '위 빵' };
+const TOP = ['페퍼로니', '버섯', '올리브', '피망', '옥수수'];
+const prof = Avatar.load() || { name: '친구', cfg: Avatar.defaults() };
+const $ = i => document.getElementById(i);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const show = n => ['menu', 'lobby', 'play', 'end'].forEach(s => $('s-' + s).hidden = s !== (n === 'count' || n === 'make' || n === 'result' ? 'play' : n));
+const note = t => $('msg').textContent = t;
+const rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+$('who').textContent = prof.name;
+let ac; function beep(f, d = .12, t = 'sine', v = .13) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const sound = { pop: () => beep(620, .06, 'triangle'), undo: () => beep(300, .08, 'triangle'), done: () => { beep(660, .1, 'square', .08); setTimeout(() => beep(880, .16, 'square', .08), 100); }, tick: () => beep(900, .06, 'square', .06), go: () => { beep(660, .1, 'square', .08); setTimeout(() => beep(990, .22, 'square', .08), 110); }, good: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .14, 'square', .08), i * 80)), bad: () => beep(160, .3, 'sawtooth', .1) };
+
+// ================= 그림 그리기 (도트 대신 모양으로 그려요) =================
+const OL = '#5a3320';
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function layer(c, id, cx, yb) { // yb = 이 재료의 바닥 높이. 돌려주는 값 = 위로 쌓이는 높이
+  c.lineWidth = 3; c.strokeStyle = OL; c.lineJoin = 'round';
+  if (id === 'bunB') { rr(c, cx - 78, yb - 24, 156, 24, 11); c.fillStyle = '#e8a850'; c.fill(); c.stroke(); return 21; }
+  if (id === 'patty') { rr(c, cx - 75, yb - 22, 150, 22, 10); c.fillStyle = '#6b3a1e'; c.fill(); c.stroke(); c.fillStyle = '#8a5230'; [-50, -20, 12, 44].forEach((x, i) => { c.beginPath(); c.arc(cx + x, yb - 11 + (i % 2 ? 3 : -3), 3, 0, 7); c.fill(); }); return 19; }
+  if (id === 'cheese') { c.beginPath(); c.moveTo(cx - 82, yb - 9); c.lineTo(cx + 82, yb - 9); c.lineTo(cx + 82, yb); c.lineTo(cx + 52, yb); c.lineTo(cx + 44, yb + 9); c.lineTo(cx + 36, yb); c.lineTo(cx - 30, yb); c.lineTo(cx - 40, yb + 8); c.lineTo(cx - 50, yb); c.lineTo(cx - 82, yb); c.closePath(); c.fillStyle = '#ffd23f'; c.fill(); c.stroke(); return 7; }
+  if (id === 'lettuce') { c.beginPath(); c.moveTo(cx - 88, yb); for (let i = 0; i <= 22; i++) c.lineTo(cx - 88 + i * 8, yb - 12 - Math.sin(i * 1.4) * 4); c.lineTo(cx + 88, yb); c.closePath(); c.fillStyle = '#5fcf5a'; c.fill(); c.stroke(); return 11; }
+  if (id === 'tomato') { rr(c, cx - 70, yb - 12, 140, 12, 6); c.fillStyle = '#e63946'; c.fill(); c.stroke(); c.fillStyle = '#ffb3b8'; [-40, -14, 14, 40].forEach(x => { c.beginPath(); c.arc(cx + x, yb - 6, 2.5, 0, 7); c.fill(); }); return 10; }
+  if (id === 'onion') { rr(c, cx - 66, yb - 9, 132, 9, 4); c.fillStyle = '#efe0f7'; c.fill(); c.stroke(); c.strokeStyle = '#b07cc6'; c.lineWidth = 2; [-36, -12, 12, 36].forEach(x => { c.beginPath(); c.arc(cx + x, yb - 4, 4, 0, 7); c.stroke(); }); return 7; }
+  if (id === 'pickle') { rr(c, cx - 64, yb - 9, 128, 9, 4); c.fillStyle = '#7bb83d'; c.fill(); c.stroke(); c.fillStyle = '#c5e68a'; [-40, -20, 0, 20, 40].forEach(x => { c.beginPath(); c.arc(cx + x, yb - 4.5, 2, 0, 7); c.fill(); }); return 7; }
+  if (id === 'egg') { rr(c, cx - 74, yb - 10, 148, 10, 5); c.fillStyle = '#fff'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(cx, yb - 11, 17, 8, 0, 0, 7); c.fillStyle = '#ffb300'; c.fill(); c.stroke(); return 9; }
+  if (id === 'bunT') { c.beginPath(); c.moveTo(cx - 78, yb); c.bezierCurveTo(cx - 80, yb - 58, cx + 80, yb - 58, cx + 78, yb); c.closePath(); c.fillStyle = '#e8a850'; c.fill(); c.stroke(); c.fillStyle = '#fff4dc'; [[-40, -20], [-14, -34], [14, -26], [42, -18], [-2, -12], [-56, -8]].forEach(([x, y]) => { c.beginPath(); c.ellipse(cx + x, yb + y, 4, 2.4, .5, 0, 7); c.fill(); }); return 36; }
+  return 0;
+}
+function drawBurger(c, stack) {
+  c.clearRect(0, 0, 220, 240); c.lineWidth = 3; c.strokeStyle = OL;
+  c.beginPath(); c.ellipse(110, 222, 100, 13, 0, 0, 7); c.fillStyle = '#fff'; c.fill(); c.stroke();
+  let y = 218; for (const id of stack) y -= layer(c, id, 110, y);
+}
+function topping(c, t, x, y) {
+  c.lineWidth = 2.5; c.strokeStyle = OL; c.lineCap = 'butt';
+  if (t === 0) { c.beginPath(); c.arc(x, y, 15, 0, 7); c.fillStyle = '#c8362c'; c.fill(); c.stroke(); c.fillStyle = '#8e1f16'; [[-5, -4], [5, -2], [0, 6]].forEach(([a, b]) => { c.beginPath(); c.arc(x + a, y + b, 2.6, 0, 7); c.fill(); }); }
+  else if (t === 1) { c.beginPath(); c.rect(x - 5, y - 3, 10, 14); c.fillStyle = '#f3dcbc'; c.fill(); c.stroke(); c.beginPath(); c.ellipse(x, y - 2, 15, 11, 0, Math.PI, 0); c.closePath(); c.fill(); c.stroke(); }
+  else if (t === 2) { c.beginPath(); c.arc(x, y, 12, 0, 7); c.fillStyle = '#33333a'; c.fill(); c.stroke(); c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fillStyle = '#ffd980'; c.fill(); }
+  else if (t === 3) { c.lineCap = 'round'; c.beginPath(); c.arc(x, y, 10, .3, Math.PI * 1.7); c.lineWidth = 10; c.strokeStyle = OL; c.stroke(); c.lineWidth = 5.5; c.strokeStyle = '#3fae49'; c.stroke(); }
+  else { c.lineWidth = 1.5; c.strokeStyle = '#c98a00'; c.fillStyle = '#ffd23f'; [[-6, 4], [6, 4], [0, -6]].forEach(([a, b]) => { c.beginPath(); c.arc(x + a, y + b, 5.5, 0, 7); c.fill(); c.stroke(); }); }
+}
+const SLOT = [[34, 30], [70, 48], [48, 76]], QS = [[1, -1], [1, 1], [-1, 1], [-1, -1]]; // 조각 0=오른쪽위, 1=오른쪽아래, 2=왼쪽아래, 3=왼쪽위
+function drawPizza(c, sl, hi = -1) {
+  c.clearRect(0, 0, 240, 240); c.lineWidth = 3; c.strokeStyle = OL;
+  c.beginPath(); c.arc(120, 120, 110, 0, 7); c.fillStyle = '#e8b05a'; c.fill(); c.stroke();
+  c.beginPath(); c.arc(120, 120, 94, 0, 7); c.fillStyle = '#d94a35'; c.fill();
+  c.beginPath(); c.arc(120, 120, 88, 0, 7); c.fillStyle = '#ffd980'; c.fill();
+  if (hi >= 0) { c.save(); c.beginPath(); c.moveTo(120, 120); c.arc(120, 120, 88, [-Math.PI / 2, 0, Math.PI / 2, Math.PI][hi], [-Math.PI / 2, 0, Math.PI / 2, Math.PI][hi] + Math.PI / 2); c.closePath(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill(); c.restore(); }
+  c.save(); c.setLineDash([7, 6]); c.lineWidth = 2.5; c.strokeStyle = 'rgba(90,51,32,.6)'; c.beginPath(); c.moveTo(120, 30); c.lineTo(120, 210); c.moveTo(30, 120); c.lineTo(210, 120); c.stroke(); c.restore();
+  sl.forEach((a, q) => [...a].sort((x, y) => x - y).forEach((t, k) => topping(c, t, 120 + QS[q][0] * SLOT[k][0], 120 + QS[q][1] * SLOT[k][1])));
+}
+function mixc(a, b, f) { return a.map((v, i) => Math.round(v + (b[i] - v) * f)); }
+function chickenColor(p, cc) {
+  const S = [[0, [250, 196, 176]], [cc - .3, [244, 184, 140]], [cc - .12, [236, 176, 72]], [cc, [226, 152, 24]], [cc + .12, [180, 100, 24]], [cc + .24, [110, 52, 16]], [cc + .36, [36, 22, 14]], [1.2, [14, 10, 8]]];
+  for (let i = 1; i < S.length; i++) if (p <= S[i][0]) { const a = S[i - 1], b = S[i], f = (p - a[0]) / (b[0] - a[0]); return 'rgb(' + mixc(a[1], b[1], Math.max(0, Math.min(1, f))).join(',') + ')'; }
+  return 'rgb(14,10,8)';
+}
+function drawChicken(c, x, y, col, burnt) {
+  c.save(); c.translate(x, y); c.rotate(-.5); c.lineWidth = 3; c.strokeStyle = OL;
+  c.fillStyle = '#fff4dc'; c.beginPath(); c.rect(20, -5, 30, 10); c.fill(); c.stroke();
+  c.beginPath(); c.arc(52, -8, 7, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(52, 8, 7, 0, 7); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(-6, 0, 36, 27, 0, 0, 7); c.fillStyle = col; c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(-20, -10, 11, 6, -.4, 0, 7); c.fill(); c.restore();
+}
+
+// ================= 점수 계산 (방장이 해요) =================
+const lcs = (a, b) => { const d = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0)); for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]); return d[a.length][b.length]; };
+const accBurger = (a, b) => Math.max(a.length, b.length) ? lcs(a, b) / Math.max(a.length, b.length) : 1;
+function accPizza(a, b) { let m = 0, ta = 0, tb = 0; for (let i = 0; i < 4; i++) { const ca = Array(5).fill(0), cb = Array(5).fill(0); a[i].forEach(t => ca[t]++); b[i].forEach(t => cb[t]++); for (let t = 0; t < 5; t++) m += Math.min(ca[t], cb[t]); ta += a[i].length; tb += b[i].length; } const tot = Math.max(ta, tb); return tot ? m / tot : 1; }
+const BAND = .05; // 치킨: 이 안이면 "완벽 노릇!"
+function ckPts(ms, cur) { const p = ms / cur.cookMs; if (p >= 1) return 0; const dev = Math.abs(p - cur.c); return dev <= BAND ? 40 : Math.round(40 * (1 - Math.min(1, (dev - BAND) / .3))); }
+const ckText = (ms, cur) => { const p = ms / cur.cookMs; return p >= 1 ? '탔어요!' : Math.abs(p - cur.c) <= BAND ? '완벽 노릇!' : p < cur.c ? '덜 익었어요' : '너무 익었어요'; };
+function cleanStack(k, st) {
+  if (k === 'burger') return Array.isArray(st) ? st.filter(x => ING[x]).slice(0, 14) : [];
+  const o = [[], [], [], []]; if (Array.isArray(st)) for (let i = 0; i < 4; i++) if (Array.isArray(st[i])) o[i] = st[i].map(Number).filter(n => n >= 0 && n < 5).slice(0, 3).sort((a, b) => a - b); return o;
+}
+function gen(R) { // 라운드마다 새 주문을 만들어요
+  if (R.k === 'burger') {
+    const mids = []; const pool = R.lv ? ['patty', 'cheese', 'lettuce', 'tomato', 'onion', 'pickle', 'egg'] : ['patty', 'cheese', 'lettuce', 'tomato'];
+    if (!R.lv) mids.push(...shuffle(pool).slice(0, 3));
+    else while (mids.length < 6) { const x = pick(pool); if (mids[mids.length - 1] === x || mids.filter(m => m === x).length >= 2) continue; mids.push(x); }
+    const recipe = ['bunB', ...mids, 'bunT']; return { k: 'burger', lv: R.lv, recipe, of: recipe.length, limit: R.lv ? 50 : 35 };
+  }
+  if (R.k === 'pizza') {
+    const types = shuffle([0, 1, 2, 3, 4]).slice(0, R.lv ? 4 : 3), recipe = [];
+    for (let q = 0; q < 4; q++) { const n = R.lv ? 2 + rnd(2) : 1 + rnd(2), a = []; const one = pick(types); for (let i = 0; i < n; i++) a.push(R.lv ? pick(types) : one); recipe.push(a.sort((x, y) => x - y)); }
+    return { k: 'pizza', lv: R.lv, recipe, of: recipe.reduce((s, a) => s + a.length, 0), limit: R.lv ? 55 : 40 };
+  }
+  const cookMs = 10000, starts = [0, 2200, 4400];
+  return { k: 'bonus', cookMs, starts, c: .6 + Math.random() * .12, of: 3, limit: (starts[2] + cookMs) / 1000 + 4 };
+}
+
+// ================= 방장(호스트): 게임 규칙을 진행해요 =================
+let hostApi = null, joinApi = null, rejected = false, isHost = false, me = null, S = null;
+let P = {}, order = [], phase = 'lobby', rn = -1, cur = null, timer = null, code = '', makeAt = 0, firstPerfect = false, bq = null;
+function addPlayer(id, name, cfg) { P[id] = { id, name: String(name || '친구').slice(0, 8), cfg: Object.assign(Avatar.defaults(), cfg), score: 0, prog: 0, done: false, r: null }; order.push(id); }
+function snapshot() { return { phase, code, rn, nR: ROUNDS.length, cur, players: order.map(i => { const p = P[i]; return { id: i, name: p.name, cfg: p.cfg, score: p.score, prog: p.prog, done: p.done, r: phase === 'result' ? p.r : null }; }) }; }
+function broadcast() { clearTimeout(bq); bq = null; const s = snapshot(); if (hostApi) hostApi.sendAll({ t: 'state', s }); onState(s); }
+const bcSoon = () => { if (!bq) bq = setTimeout(broadcast, 250); };
+function hostRoom() {
+  hostApi = Net.host({ prefix: 'ybgcook-',
+    onReady: c => { code = c; isHost = true; me = 'host'; addPlayer('host', prof.name, prof.cfg); broadcast(); },
+    onJoin: (id, h) => { if (phase !== 'lobby' || order.length >= MAXP) { hostApi.sendTo(id, { t: 'full' }); hostApi.kick(id); return; } addPlayer(id, h && h.name, h && h.cfg); broadcast(); },
+    onMsg: (id, d) => onAct(id, d),
+    onLeave: id => { if (P[id]) { delete P[id]; order = order.filter(x => x !== id); if (phase === 'make' && order.length && order.every(i => P[i].done)) return endRound(); broadcast(); } },
+    onError: e => note('연결 오류: ' + e) });
+}
+function startGame() { order.forEach(i => P[i].score = 0); rn = -1; nextRound(); }
+function nextRound() {
+  clearTimeout(timer); rn++;
+  if (rn >= ROUNDS.length) { phase = 'end'; cur = null; return broadcast(); }
+  cur = gen(ROUNDS[rn]); phase = 'count'; firstPerfect = false; order.forEach(i => Object.assign(P[i], { prog: 0, done: false, r: null }));
+  broadcast(); timer = setTimeout(beginMake, COUNT_MS);
+}
+function beginMake() { phase = 'make'; makeAt = Date.now(); broadcast(); timer = setTimeout(endRound, (cur.limit + 2.5) * 1000); }
+function endRound() {
+  if (phase !== 'make') return; clearTimeout(timer);
+  order.forEach(i => { const p = P[i]; if (!p.done) { p.done = true; p.r = { pts: 0, none: true, acc: 0, ms: 0, stack: cur.k === 'pizza' ? [[], [], [], []] : [], parts: [0, 0, 0] }; } p.score += p.r.pts; });
+  phase = 'result'; broadcast(); timer = setTimeout(nextRound, RES_MS);
+}
+function onAct(id, d) {
+  const p = P[id]; if (!p || !d || phase !== 'make' || p.done) return;
+  if (d.t === 'prog') { p.prog = Math.max(0, Math.min(cur.of + 6, d.n | 0)); return bcSoon(); }
+  const ms = Math.min(cur.limit * 1000, Date.now() - makeAt);
+  if (d.t === 'done' && cur.k !== 'bonus') {
+    const st = cleanStack(cur.k, d.stack), acc = cur.k === 'burger' ? accBurger(cur.recipe, st) : accPizza(cur.recipe, st), a2 = acc * acc, sp = Math.max(0, 1 - ms / (cur.limit * 1000));
+    let pts = Math.round(60 * a2 + 30 * sp * a2); const perfect = acc >= .9999; let first = false;
+    if (perfect) { pts += 10; if (!firstPerfect) { firstPerfect = true; first = true; pts += 15; } }
+    p.r = { pts, acc, ms, stack: st, perfect, first }; p.done = true;
+  } else if (d.t === 'bres' && cur.k === 'bonus' && Array.isArray(d.ms)) {
+    const m = [0, 1, 2].map(i => Math.max(0, Math.min(cur.cookMs, +d.ms[i] || cur.cookMs))), parts = m.map(x => ckPts(x, cur));
+    p.r = { pts: parts.reduce((a, b) => a + b, 0), parts, ms: m, texts: m.map(x => ckText(x, cur)) }; p.done = true; p.prog = 3;
+  } else return;
+  sound.done(); if (order.every(i => P[i].done)) endRound(); else broadcast();
+}
+
+// ================= 참가자: 방에 들어가요 =================
+function joinRoom(c) {
+  joinApi = Net.join({ prefix: 'ybgcook-', code: c, hello: { name: prof.name, cfg: prof.cfg },
+    onOpen: id => { me = id; },
+    onMsg: d => { if (d.t === 'state') onState(d.s); if (d.t === 'full') { rejected = true; note('방이 가득 찼거나 이미 시작했어요.'); } },
+    onClose: () => { if (rejected) { joinApi = null; return; } alert('방장이 나갔어요. 처음 화면으로 돌아가요.'); location.reload(); },
+    onError: (k, t) => note(t) });
+}
+const sendAct = m => { if (isHost) onAct('host', m); else if (joinApi) joinApi.send(m); };
+
+// ================= 화면 =================
+let uiKey = '', B = null, CK = null, scored = false, tick = null, raf = 0, cdN = 0;
+function onState(s) {
+  S = s; show(s.phase); $('room').hidden = false; $('room').textContent = '방 코드 ' + s.code;
+  const pl = s.players.map((p, i) => `<div class="pl${p.id === me ? ' me' : ''}"><canvas data-i="${i}" width="48" height="56"></canvas><b>${esc(p.name)}</b><span>${p.score}점</span><small>${s.phase === 'make' ? (p.done ? '✅ 완성!' : (s.cur.k === 'bonus' ? '🍗' : '🍳') + ' ' + p.prog + '/' + s.cur.of) : ''}</small></div>`).join('');
+  if (s.phase === 'lobby') { $('lobbyP').innerHTML = pl; $('code').textContent = s.code; $('start').hidden = !isHost; $('wait').hidden = isHost; uiKey = ''; scored = false; }
+  if (s.phase === 'count' || s.phase === 'make' || s.phase === 'result') $('playP').innerHTML = pl;
+  document.querySelectorAll('canvas[data-i]').forEach(cv => { const p = s.players[cv.dataset.i]; if (!p) return; const x = cv.getContext('2d'); x.clearRect(0, 0, 48, 56); Avatar.draw(x, p.cfg, 8, 4, 2, 0); });
+  const key = s.rn + ':' + s.phase; if (key === uiKey) return; uiKey = key; clearInterval(tick); cancelAnimationFrame(raf);
+  if (s.phase === 'count') enterCount(s); else if (s.phase === 'make') enterMake(s); else if (s.phase === 'result') enterResult(s); else if (s.phase === 'end') enterEnd(s);
+}
+const rTitle = s => { const [e, n] = INFO[s.cur.k]; return `${e} ${s.rn + 1}/${s.nR} · ${n}${s.cur.lv ? ' (어려움)' : ''}`; };
+function paintTarget(cv, cur) { const c = cv.getContext('2d'); if (cur.k === 'burger') drawBurger(c, cur.recipe); else drawPizza(c, cur.recipe); }
+function enterCount(s) {
+  $('rtitle').textContent = rTitle(s); $('tm').textContent = '준비!'; $('tm').className = '';
+  const [e, n] = INFO[s.cur.k];
+  $('stage').innerHTML = `<div class="big">${e} ${s.rn + 1}라운드: ${n}</div>` + (s.cur.k === 'bonus'
+    ? `<div class="rule">🍗 기름 속에서 치킨이 튀겨져요! <b>노릇노릇한 황금색</b>일 때 치킨을 눌러서 꺼내요.<br>너무 일찍 꺼내면 덜 익고, 늦으면 탄다! 치킨은 3개가 차례로 들어와요. (키보드 1·2·3도 돼요)</div>`
+    : `<div class="grid"><div class="box"><h3>📋 주문 그림</h3><canvas id="cvT" width="${s.cur.k === 'pizza' ? 240 : 220}" height="240"></canvas></div></div><div class="rule">${s.cur.k === 'pizza' ? '재료를 고르고 <b>조각을 눌러서</b> 올려요. 한 조각에 3개까지!' : '재료를 <b>아래에서부터 순서대로</b> 쌓아요. 빵으로 시작해서 빵으로 끝!'}</div>`) + `<div class="cdn" id="cdn">3</div>`;
+  if ($('cvT')) paintTarget($('cvT'), s.cur);
+  cdN = 3; sound.tick(); tick = setInterval(() => { cdN--; if ($('cdn') && cdN > 0) { $('cdn').textContent = cdN; sound.tick(); } else clearInterval(tick); }, 1000);
+}
+// ---------- 피자 / 햄버거 만들기 ----------
+function enterMake(s) {
+  const cur = s.cur; $('rtitle').textContent = rTitle(s);
+  if (cur.k === 'bonus') return enterBonus(s);
+  const burger = cur.k === 'burger'; B = { k: cur.k, stack: [], sl: [[], [], [], []], hist: [], sel: 0, done: false, t0: performance.now(), of: cur.of };
+  const items = burger ? (cur.lv ? ['bunB', 'patty', 'cheese', 'lettuce', 'tomato', 'onion', 'pickle', 'egg', 'bunT'] : ['bunB', 'patty', 'cheese', 'lettuce', 'tomato', 'bunT']) : [0, 1, 2, 3, 4];
+  const W = burger ? 220 : 240;
+  $('stage').innerHTML = `<div class="grid"><div class="box"><h3>📋 주문 그림</h3><canvas id="cvT" width="${W}" height="240"></canvas></div><div class="box me"><h3>${burger ? '🍳 내 햄버거' : '🍳 내 피자 (조각을 눌러요)'}</h3><canvas id="cvM" width="${W}" height="240"></canvas></div></div>
+    <div id="pal">${items.map(it => `<button class="it${!burger && it === 0 ? ' sel' : ''}" data-it="${it}"><canvas width="72" height="48"></canvas>${burger ? ING[it] : TOP[it]}</button>`).join('')}</div>
+    <div id="note"></div><div><button class="btn" id="undo">↩ 되돌리기</button><button class="btn" id="clr">🧹 다시</button><button class="btn g" id="fin">✅ 완성!</button></div>`;
+  paintTarget($('cvT'), cur); redrawMine();
+  document.querySelectorAll('.it').forEach(b => {
+    const c = b.querySelector('canvas').getContext('2d'), it = b.dataset.it;
+    if (burger) { c.save(); c.scale(.42, .42); layer(c, it, 86, 86 + (it === 'bunT' ? 0 : 20)); c.restore(); } else { c.save(); c.translate(36, 24); c.scale(1.15, 1.15); topping(c, +it, 0, 0); c.restore(); }
+    b.onclick = () => { if (B.done) return; if (burger) addBurger(it); else { B.sel = +it; document.querySelectorAll('.it').forEach(x => x.classList.toggle('sel', x === b)); sound.pop(); } };
+  });
+  $('cvM').addEventListener('pointerdown', e => { if (B.done || burger) return; const r = $('cvM').getBoundingClientRect(), x = (e.clientX - r.left) * 240 / r.width, y = (e.clientY - r.top) * 240 / r.height; addPizza(x >= 120 ? (y < 120 ? 0 : 1) : (y < 120 ? 3 : 2)); });
+  $('undo').onclick = () => { if (B.done) return; if (burger) B.stack.pop(); else { const q = B.hist.pop(); if (q !== undefined) B.sl[q].pop(); } sound.undo(); changed(); };
+  $('clr').onclick = () => { if (B.done) return; B.stack = []; B.sl = [[], [], [], []]; B.hist = []; sound.undo(); changed(); };
+  $('fin').onclick = submit;
+  const upd = () => { const left = cur.limit - (performance.now() - B.t0) / 1000; $('tm').textContent = '⏱ ' + Math.max(0, Math.ceil(left)) + '초'; $('tm').className = left < 8 ? 'hot' : ''; if (left <= 0 && !B.done) submit(); };
+  upd(); tick = setInterval(upd, 250);
+}
+const total = () => B.k === 'burger' ? B.stack.length : B.sl.reduce((a, b) => a + b.length, 0);
+function addBurger(id) { if (B.stack.length >= 12) { $('note').textContent = '너무 높아요! 12개까지만 쌓을 수 있어요.'; return; } B.stack.push(id); sound.pop(); changed(); }
+function addPizza(q) { if (B.sl[q].length >= 3) { $('note').textContent = '한 조각에는 3개까지만 올릴 수 있어요!'; sound.bad(); return; } B.sl[q].push(B.sel); B.hist.push(q); sound.pop(); changed(); }
+function changed() { $('note').textContent = ''; redrawMine(); sendAct({ t: 'prog', n: total() }); }
+function redrawMine() { const c = $('cvM').getContext('2d'); if (B.k === 'burger') drawBurger(c, B.stack); else drawPizza(c, B.sl); }
+function submit() { if (!B || B.done) return; B.done = true; document.querySelectorAll('#stage .btn,#stage .it').forEach(b => b.disabled = true); $('note').style.color = '#3fb97a'; $('note').textContent = '✅ 제출했어요! 친구들을 기다려요…'; sendAct({ t: 'done', stack: B.k === 'burger' ? B.stack : B.sl }); }
+// ---------- 보너스: 치킨 굽기 ----------
+function enterBonus(s) {
+  const cur = s.cur; CK = { t0: performance.now(), cur, pulled: [null, null, null], sent: false, label: ['', '', ''] };
+  $('stage').innerHTML = `<div class="big">🍗 노릇노릇 황금색일 때 눌러요!</div><canvas id="ck" width="640" height="260"></canvas><div id="note" style="min-height:24px"></div>`;
+  $('tm').textContent = '🍗 보너스!'; $('tm').className = '';
+  $('ck').addEventListener('pointerdown', e => { const r = $('ck').getBoundingClientRect(); pull(Math.min(2, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 3)))); });
+  loopCk();
+}
+function pull(i) {
+  if (!CK || CK.pulled[i] !== null || CK.sent) return; const el = performance.now() - CK.t0 - CK.cur.starts[i]; if (el < 0) return;
+  const ms = Math.min(CK.cur.cookMs, el); CK.pulled[i] = ms; CK.label[i] = ckText(ms, CK.cur) + ' +' + ckPts(ms, CK.cur); const good = ckPts(ms, CK.cur) >= 30; good ? sound.good() : sound.bad(); finishCk();
+}
+function finishCk() { if (CK.pulled.every(v => v !== null) && !CK.sent) { CK.sent = true; sendAct({ t: 'bres', ms: CK.pulled }); sendAct({ t: 'prog', n: 3 }); $('note').textContent = '✅ 다 꺼냈어요! 친구들을 기다려요…'; } else sendAct({ t: 'prog', n: CK.pulled.filter(v => v !== null).length }); }
+function loopCk() {
+  const cv = $('ck'); if (!cv || !CK) return; const c = cv.getContext('2d'), now = performance.now() - CK.t0, cur = CK.cur; c.clearRect(0, 0, 640, 260);
+  for (let i = 0; i < 3; i++) {
+    const x0 = 10 + i * 207, el = now - cur.starts[i]; let ms = CK.pulled[i] !== null ? CK.pulled[i] : el, p = ms / cur.cookMs;
+    c.lineWidth = 4; c.strokeStyle = OL; rr(c, x0, 120, 187, 120, 22); c.fillStyle = '#f4c542'; c.fill(); c.stroke(); // 기름 냄비
+    c.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 7; k++) { const bx = x0 + 22 + k * 24, by = 150 + Math.sin(now / 160 + k * 1.9 + i) * 8; c.beginPath(); c.arc(bx, by, 4 + (k % 3), 0, 7); c.fill(); }
+    c.fillStyle = OL; c.font = '22px MyFont'; c.textAlign = 'center'; c.fillText((i + 1) + '번', x0 + 93, 230);
+    if (el < 0) { c.fillStyle = '#fff'; c.fillText('⏳ 곧 들어가요!', x0 + 93, 112); continue; }
+    if (CK.pulled[i] === null && p >= 1) { CK.pulled[i] = cur.cookMs; CK.label[i] = '탔어요! +0'; sound.bad(); finishCk(); ms = cur.cookMs; p = 1; }
+    const out = CK.pulled[i] !== null, drop = Math.min(1, el / 350), y = out ? 62 : 140 - (1 - drop) * 90 + Math.sin(now / 130 + i) * 3;
+    drawChicken(c, x0 + 80, y, chickenColor(p, cur.c)); if (p >= 1) { c.font = '28px sans-serif'; c.fillText('💨', x0 + 70, y - 30 - (now / 20 % 20)); }
+    if (out) { c.font = '21px MyFont'; c.fillStyle = CK.label[i].includes('완벽') ? '#2e9d5b' : '#c0392b'; c.fillText(CK.label[i], x0 + 93, 36); }
+  }
+  raf = requestAnimationFrame(loopCk);
+}
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (S && S.phase === 'make' && S.cur.k === 'bonus' && /^(Digit|Numpad)[1-3]$/.test(e.code)) pull(+e.code.slice(-1) - 1); });
+// ---------- 라운드 결과 / 끝 ----------
+function enterResult(s) {
+  clearInterval(tick); const cur = s.cur, [e, n] = INFO[cur.k]; $('rtitle').textContent = rTitle(s); $('tm').textContent = '결과!'; $('tm').className = '';
+  const rows = [...s.players].sort((a, b) => b.r.pts - a.r.pts);
+  const row = p => { const r = p.r, medal = ['🥇', '🥈', '🥉'][rows.indexOf(p)] || '';
+    let txt; if (r.none) txt = '<b>시간 안에 못 끝냈어요</b> 😅'; else if (cur.k === 'bonus') txt = `<b>${esc(p.name)}</b><br>${r.parts.map((x, i) => (r.texts[i] === '완벽 노릇!' ? '🌟' : r.texts[i] === '탔어요!' ? '💨' : '🍗') + x).join(' · ')}`;
+    else txt = `<b>${esc(p.name)}</b> ${r.perfect ? '✨ 완벽해요!' + (r.first ? ' 🚀 제일 빨라요! +15' : '') : '정확도 ' + Math.round(r.acc * 100) + '%'}<br><small>⏱ ${(r.ms / 1000).toFixed(1)}초 걸렸어요</small>`;
+    if (r.none) txt = `<b>${esc(p.name)}</b><br>` + txt;
+    return `<div class="rr${p.id === me ? ' me' : ''}">${cur.k !== 'bonus' ? `<canvas data-th="${p.id}" width="${cur.k === 'pizza' ? 240 : 220}" height="240"></canvas>` : '<span style="font-size:40px">🍗</span>'}<div class="t">${medal} ${txt}</div><div class="p">+${r.pts}</div></div>`; };
+  $('stage').innerHTML = `<div class="big">${e} ${s.rn + 1}라운드 결과</div>` + (cur.k !== 'bonus' ? `<div class="rr" style="background:#fff9ea"><canvas id="cvT" width="${cur.k === 'pizza' ? 240 : 220}" height="240"></canvas><div class="t"><b>📋 주문 그림 (정답)</b></div></div>` : '') + rows.map(row).join('') + `<div style="margin-top:8px"><b>총점</b> ` + [...s.players].sort((a, b) => b.score - a.score).map(p => `${esc(p.name)} ${p.score}점`).join(' · ') + `</div><div id="nx" style="margin-top:6px;color:#8a6a50"></div>`;
+  if ($('cvT')) paintTarget($('cvT'), cur);
+  document.querySelectorAll('canvas[data-th]').forEach(cv => { const p = s.players.find(x => x.id === cv.dataset.th), c = cv.getContext('2d'); if (cur.k === 'burger') drawBurger(c, p.r.stack); else drawPizza(c, p.r.stack); });
+  const mine = s.players.find(p => p.id === me); if (mine && mine.r && mine.r.pts >= 60) sound.good(); else sound.done();
+  let left = Math.round(RES_MS / 1000); const nx = () => { if ($('nx')) $('nx').textContent = (s.rn + 1 >= s.nR ? '곧 최종 결과가 나와요' : '다음 라운드까지') + ' ' + left + '초'; }; nx(); tick = setInterval(() => { left = Math.max(0, left - 1); nx(); }, 1000);
+}
+function enterEnd(s) {
+  clearInterval(tick); const r = [...s.players].sort((a, b) => b.score - a.score);
+  $('rank').innerHTML = r.map((p, i) => `<div class="rk">${['🥇', '🥈', '🥉'][i] || (i + 1) + '등'} <b>${esc(p.name)}</b> ${p.score}점</div>`).join('');
+  $('again').hidden = !isHost; $('wait2').hidden = isHost; sound.good();
+  const mine = s.players.find(p => p.id === me);
+  if (mine && !scored) { scored = true; const res = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: mine.score }); $('endmsg').textContent = res.isBest ? '🎉 내 최고 점수예요!' : '';
+    if (res.remote) res.remote.then(x => { $('endmsg').textContent = x.isBest ? `🎉 우리 반 ${x.rank}위!` : `우리 반 내 순위: ${x.rank}위`; }).catch(() => {}); }
+  Scores.render($('endHof'), GAME_ID, prof.name, 5);
+}
+$('hofb').onclick = () => { const b = $('hofbox'); b.hidden = !b.hidden; if (!b.hidden) Scores.render(b, GAME_ID, prof.name, 10); };
+$('mk').onclick = () => { note('방을 만드는 중…'); hostRoom(); };
+$('jn').onclick = () => { const c = $('cin').value.trim(); if (c.length !== 4) return note('4자리 방 코드를 입력해요!'); note('들어가는 중…'); joinRoom(c); };
+$('exit').onclick = e => {
+  if (!hostApi && !joinApi) return;
+  if (!confirm(isHost ? '방장이 나가면 방이 사라져서 모두 나가게 돼요. 나갈까요?' : '방에서 나갈까요?')) { e.preventDefault(); return; }
+  try { if (hostApi) hostApi.close(); if (joinApi) joinApi.close(); } catch (err) {}
+};
+$('start').onclick = startGame;
+$('again').onclick = () => { phase = 'lobby'; rn = -1; clearTimeout(timer); broadcast(); };
+</script>
+</body>
+</html>
