@@ -165,7 +165,7 @@ const SFX = {
   wrong: () => { tone(300, .2, 'square', .09, 150); tone(200, .3, 'square', .09, 100, .18); },
   life: () => [880, 1175, 1568].forEach((f, i) => tone(f, .12, 'triangle', .12, null, i * .07)),
   lvl: () => [440, 554, 659, 880].forEach((f, i) => tone(f, .1, 'square', .07, null, i * .06)),
-  tick: () => tone(1000, .05, 'square', .06),
+  tick: () => tone(1000, .05, 'square', .06), nag: () => tone(520, .07, 'triangle', .05, 380),
   start: () => [392, 523, 659].forEach((f, i) => tone(f, .12, 'square', .08, null, i * .08)),
   win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'square', .09, null, i * .12)),
   over: () => [400, 330, 260, 180].forEach((f, i) => tone(f, .25, 'sawtooth', .09, null, i * .2))
@@ -179,6 +179,23 @@ muteBtn.onpointerdown = e => e.preventDefault(); muteBtn.onclick = toggleMute;
 let st = 'ready', dist, y, vy, lives, base, right, asked, inv, time, bonusT, obs, coins, gates, nextX, lastGateT, sp = 300;
 let jumps = 0, duckUntil = 0, downHeld = false, duck = false, curLvl = 0, bannerT = 0, lastTick = 99, nObs = 0;
 let quizTimer = null, resumeTimer = null, last = 0;
+// ---- 뽀글머리 엄마: 뒤에서 쫓아와요 (레벨이 오를수록 가까워지고 빨라져요) ----
+const MOM_GAP = [64, 52, 40, 28, 16, 6]; // 레벨 1~6에서 엄마와 나 사이의 거리(px). 작을수록 가까워요
+const NAG = [
+  ['공부 안 하니?', '숙제 했니?', '방 정리는 했어?', '양치했니?', '핸드폰 그만 봐~', '책가방 쌌니?'],
+  ['밥 먹고 하자~', '학원 안 가니?', 'TV 꺼라~', '일기는 썼어?', '일찍 자야지~'],
+  ['시험 언제라고?', '엄마가 다 알아!', '거기 서라~!', '게임만 하지 말고!', '숙제 먼저야!'],
+  ['어디까지 도망갈래!', '너 이리 와~!', '엄마 화낸다?!', '당장 서!!', '공부해!! 공부!!']
+];
+const NAG_SET = [0, 0, 1, 2, 3, 3];
+let momGap = 70, momSurge = 0, momPh = 0, momMsg = '', momT = 0, nagT = 5, momAge = 0;
+function momSay(t, d = 2.2) { momMsg = t; momT = d; momAge = 0; sfx('nag'); }
+function momUpdate(dt, L) {
+  momGap += (Math.max(0, MOM_GAP[L] - momSurge) - momGap) * Math.min(1, dt * 3);
+  momPh += dt * (8 + L * 2.2); momSurge = Math.max(0, momSurge - 14 * dt); momAge += dt;
+  if (momT > 0) { momT -= dt; if (momT <= 0) momMsg = ''; }
+  nagT -= dt; if (nagT <= 0 && !momMsg) { momSay(pick(NAG[NAG_SET[L]]), 2.4); nagT = (L >= 3 ? 5 : 8) + Math.random() * 3; }
+}
 const lvl = () => Math.min(5, time / 20 | 0);
 const timeLeft = () => DURATION + bonusT - time;
 const curScore = () => base + (dist / 25 | 0);
@@ -220,7 +237,7 @@ function spawn() {
 }
 function reset() {
   clearT(); dist = 0; y = 0; vy = 0; jumps = 0; duckUntil = 0; duck = false; lives = 3; base = 0; right = 0; asked = 0; inv = 0; time = 0; bonusT = 0;
-  curLvl = 0; bannerT = 0; lastTick = 99; nObs = 0; sp = 300; obs = []; coins = []; gates = []; nextX = 900; lastGateT = -6; spawn();
+  curLvl = 0; bannerT = 0; lastTick = 99; nObs = 0; sp = 300; momGap = 70; momSurge = 0; momMsg = ''; momT = 0; nagT = 5; obs = []; coins = []; gates = []; nextX = 900; lastGateT = -6; spawn();
 }
 
 // ---------- 입력: 점프(스페이스 연속 2번 = 2단 점프) / 숙이기(↓) ----------
@@ -249,7 +266,7 @@ function showStart(tab = 'game') {
   clearT(); st = 'ready'; reset();
   const tabs = `<div class="tabs"><button class="tab${tab === 'game' ? ' on' : ''}" id="t-game">🏃 게임</button><button class="tab${tab === 'hof' ? ' on' : ''}" id="t-hof">🏆 명예의 전당</button></div>`;
   if (tab === 'game') {
-    box(tabs + `<h2>🍗 치킨 허들 달리기 🍗</h2><p>${prof.name}(이)의 최고 기록: <b>${Scores.best(GAME_ID, prof.name)}</b>점<br>⏱ <b>${DURATION}초</b> 동안 달려요! 점점 빨라져요 🔥<br><b>스페이스 / 터치</b> = 점프 · <b>연속 2번</b> = 2단 점프<br><b>↓ 방향키</b>(화면 아래로 쓸기) = 숙이기<br>퀴즈 문: 정답 <b>+100점 · ⏱+${TIME_BONUS}초</b>, 2문제마다 <b>❤️+1</b></p><button class="btn" id="go">출발!</button>`);
+    box(tabs + `<h2>🍗 치킨 허들 달리기 🍗</h2><p>${prof.name}(이)의 최고 기록: <b>${Scores.best(GAME_ID, prof.name)}</b>점<br>⏱ <b>${DURATION}초</b> 동안 달려요! 점점 빨라져요 🔥<br>👩 뒤에서 <b>뽀글머리 엄마</b>가 쫓아와요! 잔소리를 피해 달려요~<br><b>스페이스 / 터치</b> = 점프 · <b>연속 2번</b> = 2단 점프<br><b>↓ 방향키</b>(화면 아래로 쓸기) = 숙이기<br>퀴즈 문: 정답 <b>+100점 · ⏱+${TIME_BONUS}초</b>, 2문제마다 <b>❤️+1</b></p><button class="btn" id="go">출발!</button>`);
     $id('go').onclick = () => { ac(); sfx('start'); ov.innerHTML = ''; reset(); st = 'run'; last = performance.now(); };
   } else {
     box(tabs + `<h2>🏆 명예의 전당</h2><div id="hof"></div>`);
@@ -279,6 +296,7 @@ function answer(i) {
   const bs = ov.querySelectorAll('.opt'); if (bs[i]) bs[i].classList.add(ok ? 'ok' : 'no'); if (bs[ans]) bs[ans].classList.add('ok');
   let msg = i < 0 ? '⏰ 시간 초과!' : ok ? '⭕ 정답! +100점' : '❌ 아쉬워요!';
   sfx(ok ? 'right' : 'wrong');
+  momSay(ok ? pick(['어머~ 똑똑하네!', '오~ 공부 좀 했구나?', '잘했어~ 우리 새끼!']) : pick(['공부 좀 해라~', '쯧쯧… 숙제 했니?', '엄마랑 복습하자~']), 0); momT = 6;
   if (ok) {
     base += 100; right++; bonusT += TIME_BONUS; msg += ` · ⏱ +${TIME_BONUS}초`;
     if (right % 2 === 0 && lives < MAXLIVES) { lives++; msg += ' · ❤️ +1!'; setTimeout(() => sfx('life'), 600); }
@@ -299,7 +317,7 @@ function finish(why) {
   const sc = curScore(), m = dist / 50 | 0; sfx(why === 'time' ? 'win' : 'over');
   const r = sc > 0 ? Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: sc }) : { isBest: false, rank: 0, remote: null };
   const useRemote = !!r.remote;
-  box(`<h2>${why === 'time' ? '⏰ 시간 끝! 대단해요!' : '😵 쓰러졌어요! 다시 도전!'}</h2><p>점수 <b>${sc}</b>점 · 🏃 ${m}m · 퀴즈 ${right}/${asked} 정답` +
+  box(`<h2>${why === 'time' ? '⏰ 시간 끝! 대단해요!' : '😵 엄마한테 잡혔어요! 다시 도전!'}</h2><p>점수 <b>${sc}</b>점 · 🏃 ${m}m · 퀴즈 ${right}/${asked} 정답` +
     `${why === 'time' ? `<br>남은 ❤️ 보너스 +${lives * 100}점` : ''}<br><span id="rk">${useRemote ? '🌐 순위를 계산하는 중…' : `${r.isBest ? '🎉 내 최고 기록!' : ''} ${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}`}</span></p>` +
     `<div id="hof"></div><button class="btn" id="re">다시 달리기</button><button class="btn" id="hf">🏆 전체 순위</button><a class="btn" href="../../index.html">🚪 나가기</a>`);
   if (useRemote) r.remote.then(x => { const e = $id('rk'); if (e) e.textContent = (x.isBest ? '🎉 내 최고 기록! ' : '') + (x.rank ? `🏆 우리 반 ${x.rank}위` : ''); }).catch(() => { const e = $id('rk'); if (e) e.textContent = `${r.isBest ? '🎉 내 최고 기록! ' : ''}(이 기기 ${r.rank}위 · 인터넷 연결이 안 돼서 우리 반 순위는 못 봤어요)`; });
@@ -310,7 +328,8 @@ function finish(why) {
 // ---------- 게임 진행 ----------
 function update(dt) {
   time += dt; sp += (SPEEDS[lvl()] - sp) * Math.min(1, dt * 2.5); dist += sp * dt; // 레벨이 오르면 속도가 확 올라가요
-  const L = lvl(); if (L !== curLvl) { curLvl = L; bannerT = 1.8; sfx('lvl'); }
+  const L = lvl(); if (L !== curLvl) { curLvl = L; bannerT = 1.8; sfx('lvl'); momSay(['', '', '엄마도 빨라진다~!', '거기 서라~!!', '엄마가 간다~!!', '절대 안 놓쳐!!'][L] || '엄마도 간다~!', 2.2); }
+  momUpdate(dt, L);
   if (bannerT > 0) bannerT -= dt;
   const air0 = y > 0, d0 = duck;
   duck = (downHeld || time < duckUntil) && y === 0;
@@ -327,12 +346,47 @@ function update(dt) {
     if (o.t === 'hurdle' || o.t === 'vault') hit = bot > G - o.h + 4;
     else if (o.t === 'pit') hit = y < 10 && cx > o.x + 8 && cx < o.x + o.w - 8;
     else hit = top < G - 58 && bot > G - 118;
-    if (hit) { lives--; inv = 1.5; sfx(o.t === 'pit' ? 'splash' : 'hit'); if (lives <= 0) return finish('life'); break; }
+    if (hit) { lives--; inv = 1.5; momSurge = 28; momSay(pick(['그러게 조심하랬지!', '엄마가 뭐랬어~!', '앞을 보고 뛰어~!']), 2); sfx(o.t === 'pit' ? 'splash' : 'hit'); if (lives <= 0) return finish('life'); break; }
   }
   for (const c of coins) if (!c.got && x2 > c.x - 12 && x1 < c.x + 12 && bot > c.y - 12 && top < c.y + 12) { c.got = true; base += 10; sfx('coin'); }
   for (const g of gates) if (!g.done && dist + PX >= g.x) return quiz(g);
   const c = Math.ceil(timeLeft()); if (c <= 5 && c > 0 && c !== lastTick) { lastTick = c; sfx('tick'); }
   if (timeLeft() <= 0) finish('time');
+}
+
+
+// ---------- 뽀글머리 엄마 그리기 (도트) ----------
+const MOM_ART = [
+  '..HhHhHhHH..', '.HhHhHhHhHH.', 'HhHhHhHhHhHH', 'hHhHhHhHhHhH', 'HHSSSSSSSSHH', 'HhSBBSSBBShH', 'hHSSESSESSHh', 'HhCSSSSSSChH',
+  '.hHSSMMSSHh.', '..HSSSSSSH..', '..TTTTTTTT..', '.TTAAAAAATT.', '.TTAAAAAATT.', '..TAAAAAAT..', '..KKKKKKKK..', '.KKKKKKKKKK.', '.KKKKKKKKKK.'
+];
+const MOM_COL = { H: '#5b2d12', h: '#8a4b22', S: '#ffd5b0', B: '#3a1e0c', E: '#3a1e0c', C: '#ff9aa2', M: '#d62839', T: '#ff6f91', A: '#fff7d6', K: '#6c5ce7' };
+function drawMom() {
+  const u = 3, running = st === 'run', f = running ? (momPh | 0) % 2 : 0, L = lvl();
+  const mx = Math.round(PX - momGap - 12 * u - 6), top = G - 21 * u + (running && f ? -u : 0);
+  const R = (c, x, y, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(mx + x * u, top + y * u, w * u, h * u); };
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(mx + 3, G + 2, 12 * u, 5);
+  // 다리와 슬리퍼 (달릴 때 번갈아 움직여요)
+  const leg = (x, up) => { R('#ffd5b0', x, 17, 2, up ? 2 : 3); R('#ffb3c6', x - 1 + (up ? 2 : 0), up ? 19 : 20, 4, 1); };
+  if (running) { leg(3, f === 1); leg(7, f === 0); } else { leg(3, false); leg(7, false); }
+  // 뒤쪽 팔 (흔들흔들)
+  R('#ffd5b0', 0 - (f ? 1 : 0), 11, 1, 3);
+  for (let r = 0; r < MOM_ART.length; r++) for (let c = 0; c < 12; c++) { const ch = MOM_ART[r][c]; if (ch !== '.') R(MOM_COL[ch], c, r); }
+  // 앞쪽 팔 + 밀대(주걱) 번쩍!
+  const w = f ? 1 : 0;
+  R('#ffd5b0', 10, 11, 1, 1); R('#ffd5b0', 11, 10, 1, 1); R('#ffd5b0', 12, 9, 1, 1);
+  R('#c68b59', 12 + w, 3, 1, 6); R('#e0a878', 12 + w, 3, 1, 1);
+  if (L >= 2 && (momAge * 4 | 0) % 2 === 0) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText('💢', mx + 2 * u, top - 4); }
+  // 말풍선
+  if (momMsg) {
+    ctx.font = (L >= 4 ? 20 : 17) + 'px MyFont'; ctx.textAlign = 'center';
+    const bw = Math.min(260, ctx.measureText(momMsg).width + 24), bh = 32, bx = Math.max(6, Math.min(W - bw - 6, mx - 10)), by = top - bh - 40;
+    ctx.globalAlpha = Math.min(.95, momAge * 8 + .4); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(bx + 10, by); ctx.arcTo(bx + bw, by, bx + bw, by + bh, 10); ctx.arcTo(bx + bw, by + bh, bx, by + bh, 10); ctx.arcTo(bx, by + bh, bx, by, 10); ctx.arcTo(bx, by, bx + bw, by, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx + 14, by + bh - 1); ctx.lineTo(mx + 28, by + bh - 1); ctx.lineTo(mx + 20, by + bh + 30); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(mx + 16, by + bh - 4, 11, 5);
+    ctx.fillStyle = L >= 3 ? '#d62839' : '#5a3320'; ctx.fillText(momMsg, bx + bw / 2, by + bh / 2 + 6); ctx.globalAlpha = 1;
+  }
 }
 
 // ---------- 그리기 ----------
@@ -379,6 +433,7 @@ function render() {
     }
   }
   ctx.font = '22px sans-serif'; for (const c of coins) if (!c.got) { const cx = c.x - dist; if (cx > -20 && cx < W + 20) ctx.fillText('🍗', cx, c.y + 8); }
+  drawMom();
   // 캐릭터
   const hh = duck ? 24 * S * 0.6 : 24 * S;
   if (!(inv > 0 && (inv * 12 | 0) % 2)) {
@@ -395,7 +450,7 @@ function render() {
   ctx.fillStyle = '#fff4dc'; ctx.fillRect(250, 18, 300, 14); ctx.fillStyle = tl < 15 ? '#ff5a4f' : '#3fb97a'; ctx.fillRect(250, 18, 300 * frac, 14);
   ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 3; ctx.strokeRect(250, 18, 300, 14);
   ctx.textAlign = 'center'; ctx.font = '18px MyFont'; ctx.fillStyle = '#5a3320'; ctx.fillText(`⏱ ${Math.ceil(tl)}초 · Lv.${lvl() + 1}`, 400, 54);
-  if (bannerT > 0 && st === 'run') { ctx.globalAlpha = Math.min(1, bannerT); ctx.font = '36px MyFont'; ctx.fillStyle = '#ff5a4f'; ctx.fillText(`⚡ 레벨 ${lvl() + 1}! 더 빨라져요!`, 400, 115); ctx.globalAlpha = 1; }
+  if (bannerT > 0 && st === 'run') { ctx.globalAlpha = Math.min(1, bannerT); ctx.font = '36px MyFont'; ctx.fillStyle = '#ff5a4f'; ctx.fillText(`⚡ 레벨 ${lvl() + 1}! 나도 엄마도 빨라져요!`, 400, 115); ctx.globalAlpha = 1; }
 }
 
 function loop(t) {
