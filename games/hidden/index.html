@@ -84,12 +84,13 @@ const EMO_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-s
 
 // ===== 쉽게 바꿀 수 있는 설정 =====
 // rounds: 라운드 수 / time: 라운드 제한 시간(초) / targets: 찾을 물건 수 / decoys: 가짜 그림 수 / size: 그림 크기 범위(px)
-// rot: 그림이 기울어지는 정도(도) / sim: 비슷하게 생긴 가짜 비율 / hide: 일부가 가려지는 물건 비율 / nameOnly: 이름만 알려주는 비율
+// rot: 그림이 기울어지는 정도(도) / sim: 비슷하게 생긴 가짜 비율 / hide: 일부가 가려지는 물건 비율
+// clue: 찾을 물건을 알려주는 방법 (모든 물건이 같은 방식이에요)  'both' = 그림+이름 / 'pic' = 그림만 / 'name' = 이름만
 // wrong: 틀리게 눌렀을 때 줄어드는 시간(초) / hints: 힌트 횟수 / mult: 점수 배율 / slop: 눌러도 되는 여유 범위(px)
 const DIFF = {
-  easy:   { label: '쉬움',   em: '🌱', rounds: 3, time: 70, targets: 7,  decoys: 55,  size: [46, 60], rot: 0,   sim: 0,   hide: 0,   nameOnly: 0,   wrong: 2, hints: 3, mult: 1,   slop: 10, gap: 120 },
-  normal: { label: '보통',   em: '🔥', rounds: 3, time: 80, targets: 10, decoys: 95, size: [32, 46], rot: 40,  sim: .35, hide: .3,  nameOnly: .3,  wrong: 3, hints: 2, mult: 1.5, slop: 6,  gap: 100 },
-  hard:   { label: '어려움', em: '🌶️', rounds: 3, time: 100, targets: 12, decoys: 150, size: [24, 38], rot: 180, sim: .6, hide: .55, nameOnly: .5,  wrong: 5, hints: 1, mult: 2,   slop: 4,  gap: 80 }
+  easy:   { label: '쉬움',   em: '🌱', rounds: 3, time: 70, targets: 7,  decoys: 55,  size: [46, 60], rot: 0,   sim: 0,   hide: 0,   clue: 'both', wrong: 2, hints: 3, mult: 1,   slop: 10, gap: 120 },
+  normal: { label: '보통',   em: '🔥', rounds: 3, time: 80, targets: 10, decoys: 95, size: [32, 46], rot: 40,  sim: .35, hide: .3,  clue: 'pic',  wrong: 3, hints: 2, mult: 1.5, slop: 6,  gap: 100 },
+  hard:   { label: '어려움', em: '🌶️', rounds: 3, time: 100, targets: 12, decoys: 150, size: [24, 38], rot: 180, sim: .6, hide: .55, clue: 'name', wrong: 5, hints: 1, mult: 2,   slop: 4,  gap: 80 }
 };
 const KEYS = ['easy', 'normal', 'hard'];
 const GID = d => 'hidden-' + d;
@@ -107,6 +108,9 @@ const GROUPS = [
  ['🐻','🐼','🐨','🧸'],['🐟','🐠','🐡','🐬'],['🚗','🚕','🚙','🚌'],['✈️','🚀','🛸','🚁'],['🌸','🌻','🌼','🌷','🌹'],['🌲','🌳','🌴','🌵'],['❤️','💖','💛','💙'],
  ['🔑','🗝️'],['👓','🕶️'],['🎩','👒','🧢'],['👟','👞','🥾'],['🐝','🐞','🦋'],['🍦','🍩','🍪','🧁','🎂'],['🍔','🍕','🌭'],['🎈','🎁','🎀'],['🔔','🎺','🎸']
 ];
+// 이름이 같아 보이는 그림끼리의 묶음 (이름만 알려줄 때 가짜로 나오면 헷갈리니까 빼요)
+const AMBIG = [['🐶','🐕','🐩'],['🐱','🐈'],['⭐','🌟'],['🌙','🌛','🌝'],['🚗','🚕','🚙'],['❤️','💖','💛','💙'],['🔑','🗝️'],['👓','🕶️'],['🎩','👒','🧢'],['🐟','🐠','🐡'],['🌲','🌳','🌴'],['🎂','🧁','🍰'],['🌻','🌼'],['👟','👞','🥾']];
+const SAME = {}; AMBIG.forEach(g => g.forEach(e => { SAME[e] = (SAME[e] || []).concat(g); }));
 const GROUP_OF = {}; GROUPS.forEach((g, i) => g.forEach(e => { (GROUP_OF[e] = GROUP_OF[e] || []).push(i); }));
 const MEMBERS = e => { const set = new Set([e]); (GROUP_OF[e] || []).forEach(i => GROUPS[i].forEach(x => set.add(x))); return [...set]; };
 const UNIVERSE = [...new Set([...POOL.map(p => p[0]), ...GROUPS.flat()])];
@@ -123,8 +127,7 @@ function generate(diff, seed) {
     const gk = MEMBERS(e).slice().sort()[0]; if (usedG.has(gk)) continue; usedG.add(gk);
     targets.push({ e, name, found: false });
   }
-  const nNo = Math.round(D.nameOnly * targets.length);
-  shuffled(targets.map((_, i) => i), rnd).slice(0, nNo).forEach(i => targets[i].nameOnly = true);
+  targets.forEach(t => { t.clue = D.clue; });
   // 2) 놓을 자리 (서로 너무 가깝지 않게)
   const placed = [];
   targets.forEach(t => {
@@ -139,9 +142,9 @@ function generate(diff, seed) {
     t.x = best.x; t.y = best.y; placed.push(t);
   });
   // 3) 가짜 그림에서 빼야 하는 것: 찾을 물건 + (이름만 알려주는 물건과 같은 묶음)
-  const excl = new Set(targets.map(t => t.e)); targets.filter(t => t.nameOnly).forEach(t => MEMBERS(t.e).forEach(e => excl.add(e)));
+  const excl = new Set(targets.map(t => t.e)); if (D.clue === 'name') targets.forEach(t => (SAME[t.e] || []).forEach(e => excl.add(e)));
   const uni = shuffled(UNIVERSE.filter(e => !excl.has(e)), rnd); let ui = 0;
-  const look = [].concat(...targets.filter(t => !t.nameOnly).map(t => MEMBERS(t.e).filter(e => !excl.has(e))));
+  const look = [].concat(...targets.map(t => MEMBERS(t.e).filter(e => !excl.has(e))));
   const items = targets.map((t, i) => ({ e: t.e, x: t.x, y: t.y, s: t.s, rot: t.rot, z: rnd(), t: i }));
   const cnt = {};
   const pickLook = () => { for (let k = 0; k < 12; k++) { const e = look[rnd() * look.length | 0]; if ((cnt[e] || 0) < 3) { cnt[e] = (cnt[e] || 0) + 1; return e; } } return uni[ui++ % uni.length]; };
@@ -219,7 +222,7 @@ function showMenu(tab = 'start') {
   $('tb-start').classList.toggle('on', tab === 'start'); $('tb-hof').classList.toggle('on', tab === 'hof');
   if (tab === 'start') {
     $('diffs').innerHTML = KEYS.map(k => { const D = DIFF[k], b = Scores.best(GID(k), prof.name);
-      return `<button class="dcard ${k}" data-d="${k}"><div class="em">${D.em}</div><h3>${D.label}</h3><small><span style="white-space:nowrap">🔎 <b>${D.targets}개</b> 찾기</span><br><span style="white-space:nowrap">⏱ <b>${D.time}초</b> × ${D.rounds}판</span><br>${b ? '🏅 내 최고 ' + b + '점' : '기록 없음'}</small></button>`; }).join('');
+      return `<button class="dcard ${k}" data-d="${k}"><div class="em">${D.em}</div><h3>${D.label}</h3><small><span style="white-space:nowrap">📋 ${{ both: '그림+이름', pic: '그림만', name: '이름만' }[D.clue]} 보여줘요</span><br><span style="white-space:nowrap">🔎 <b>${D.targets}개</b> 찾기</span><br><span style="white-space:nowrap">⏱ <b>${D.time}초</b> × ${D.rounds}판</span><br>${b ? '🏅 내 최고 ' + b + '점' : '기록 없음'}</small></button>`; }).join('');
     $('diffs').querySelectorAll('.dcard').forEach(b => b.onclick = () => startGame(b.dataset.d));
   } else {
     $('hofTabs').innerHTML = KEYS.map(k => `<button class="tab${k === hofDiff ? ' on' : ''}" data-d="${k}">${DIFF[k].em} ${DIFF[k].label}</button>`).join('');
@@ -242,7 +245,7 @@ function intro() {
   const i = itCv.getContext('2d'); i.clearRect(0, 0, W, H); drawItems(i, S.items);
   Object.assign(G, { time: D.time, found: 0, combo: 0, comboB: 0, wrongs: 0, hintsLeft: D.hints, hintsUsed: 0, t0: 0, last: 0, over: false });
   $('rl').textContent = `라운드 ${G.round}/${D.rounds}`; updateHud();
-  $('info').innerHTML = `<h3 style="margin:0 0 4px;font-weight:400;font-size:24px">🎬 라운드 ${G.round}/${D.rounds}</h3><p style="margin:4px 0">찾을 물건 <b>${D.targets}개</b> · 제한 시간 <b>${D.time}초</b><br><span class="sub">${G.diff === 'easy' ? '그림 속에서 목록의 물건을 찾아 눌러요!' : '이름만 적힌 물건(❓)도 있어요. 틀리게 누르면 -' + D.wrong + '초!'}</span></p><button class="btn g" id="go">▶ 시작!</button>`;
+  $('info').innerHTML = `<h3 style="margin:0 0 4px;font-weight:400;font-size:24px">🎬 라운드 ${G.round}/${D.rounds}</h3><p style="margin:4px 0">찾을 물건 <b>${D.targets}개</b> · 제한 시간 <b>${D.time}초</b><br><span class="sub">${{ both: '그림과 이름이 같이 보여요. 찾아서 눌러요!', pic: '이번에는 그림만 보여요. 이름은 없어요!', name: '이번에는 이름만 보여요(❓)! 어떻게 생겼는지 떠올려 보세요.' }[D.clue]} 틀리게 누르면 -${D.wrong}초!</span></p><button class="btn g" id="go">▶ 시작!</button>`;
   $('go').onclick = beginRound;
 }
 function beginRound() {
@@ -250,10 +253,12 @@ function beginRound() {
 }
 function renderInfo() {
   const D = G.D, S = G.scene;
-  $('info').innerHTML = `<div id="chips">${S.targets.map((t, i) => t.found
-    ? `<div class="chip done"><span class="e">${t.e}</span><b>${t.name}</b></div>`
-    : t.nameOnly ? `<div class="chip no"><span class="e">❓</span><b>${t.name}</b></div>`
-    : `<div class="chip"><span class="e">${t.e}</span><b>${G.diff === 'easy' ? t.name : '&nbsp;'}</b></div>`).join('')}</div>` +
+  const chip = t => {
+    const cls = t.found ? 'chip done' : D.clue === 'name' ? 'chip no' : 'chip';
+    const em = (t.found || D.clue !== 'name') ? t.e : '❓', nm = D.clue === 'pic' ? '&nbsp;' : t.name;
+    return `<div class="${cls}"><span class="e">${em}</span><b>${t.found && D.clue === 'pic' ? t.name : nm}</b></div>`;
+  };
+  $('info').innerHTML = `<div id="chips">${S.targets.map(chip).join('')}</div>` +
     `<button class="btn" id="hintBtn" ${G.hintsLeft <= 0 || G.phase !== 'play' ? 'disabled' : ''}>💡 힌트 (${G.hintsLeft})</button><button class="btn" id="muteBtn">${muted ? '🔇' : '🔊'}</button>`;
   $('hintBtn').onclick = useHint; $('muteBtn').onclick = () => { muted = !muted; renderInfo(); };
 }
@@ -346,7 +351,7 @@ function frame(now) {
   if (hint) { if (now > hint.until) hint = null; else { const p = (now % 900) / 900; cx.strokeStyle = `rgba(58,123,213,${.9 - p * .5})`; cx.lineWidth = 5; cx.setLineDash([10, 8]); cx.beginPath(); cx.arc(hint.x, hint.y, hint.rad - p * 8, 0, 7); cx.stroke(); cx.setLineDash([]); } }
 }
 document.fonts.load('20px MyFont').finally(() => { showMenu('start'); requestAnimationFrame(frame); });
-window.__hid = { G: () => G, gen: generate, DIFF, POOL, GROUPS, MEMBERS, UNIVERSE };
+window.__hid = { G: () => G, gen: generate, DIFF, POOL, GROUPS, MEMBERS, UNIVERSE, SAME };
 </script>
 </body>
 </html>
