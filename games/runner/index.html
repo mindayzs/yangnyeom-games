@@ -27,6 +27,8 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .qbar i{display:block;height:100%;width:100%;background:#3fb97a}
 #mute{position:absolute;right:6px;bottom:6px;font-size:18px;background:#fff4dc;border:3px solid #5a3320;border-radius:10px;cursor:pointer;z-index:3;padding:0 6px}
 a.home{margin-top:10px;color:#5a3320;background:#fff4dc;border:3px solid #5a3320;border-radius:12px;padding:4px 14px;text-decoration:none;font-size:18px}
+/* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
+.box p,.fb,.q,.btn.opt{font-family:var(--body,'MyFont',sans-serif)}
 </style>
 </head>
 <body>
