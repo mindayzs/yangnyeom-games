@@ -1,3 +1,11 @@
+// ---- 설명 글씨용 글꼴(BodyFont) 불러오기: 모든 게임에서 var(--body) 로 쓸 수 있어요 ----
+(function () {
+  try {
+    const sc = document.currentScript, base = sc && sc.src ? sc.src.replace(/[^\/]*$/, '') : '', st = document.createElement('style');
+    st.textContent = "@font-face{font-family:'BodyFont';src:url('" + base + "fonts/bodyfont.woff2') format('woff2');font-display:swap}:root{--body:'BodyFont','MyFont','Malgun Gothic',sans-serif}";
+    document.head.appendChild(st);
+  } catch (e) {}
+})();
 // 공용 캐릭터 모듈 (홈 화면과 모든 게임에서 사용)
 const Avatar = (() => {
   const COLORS = {
@@ -106,12 +114,12 @@ const Scores = (() => {
       return `<div style="display:flex;align-items:center;gap:8px;margin:3px auto;padding:1px 10px;max-width:340px;color:#5a3320;border:3px solid #5a3320;border-radius:10px;background:${me ? '#fff3b0' : '#fff'}">` +
         `<b style="width:2.3em;text-align:center">${['🥇', '🥈', '🥉'][i] || (i + 1)}</b><canvas data-i="${i}" width="32" height="52" style="width:32px;height:52px;flex:none;background:#bde7ff;border-radius:6px;image-rendering:pixelated"></canvas>` +
         `<span style="flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span><b style="white-space:nowrap">${e.score}점</b><small style="opacity:.6;white-space:nowrap">${d.getMonth() + 1}/${d.getDate()}</small>` +
-        (tools ? `<button data-del="${i}" style="border:2px solid #5a3320;border-radius:8px;background:#ffd5d5;cursor:pointer;font-family:inherit">✕</button>` : '') + `</div>`;
+        (tools ? `<button data-del="${i}" style="border:2px solid #5a3320;border-radius:8px;background:#ffd5d5;cursor:pointer;font-family:MyFont,sans-serif">✕</button>` : '') + `</div>`;
     }).join('') : '<p style="color:#5a3320">아직 기록이 없어요.<br>첫 번째 주인공이 되어 봐요! 🌟</p>';
     const foot = tools
-      ? '<div style="margin-top:8px"><button data-wipe style="border:3px solid #5a3320;border-radius:10px;background:#ffb4b4;cursor:pointer;font-family:inherit;padding:2px 10px">🗑 이 게임 기록 모두 지우기</button> <button data-tx style="border:3px solid #5a3320;border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;padding:2px 10px">관리 끝내기</button></div>'
-      : '<div style="margin-top:6px"><button data-tl style="border:0;background:none;cursor:pointer;font-family:inherit;color:#5a3320;opacity:.55;font-size:13px">🔒 선생님</button></div>';
-    el.innerHTML = head + rows + foot;
+      ? '<div style="margin-top:8px"><button data-wipe style="border:3px solid #5a3320;border-radius:10px;background:#ffb4b4;cursor:pointer;font-family:MyFont,sans-serif;padding:2px 10px">🗑 이 게임 기록 모두 지우기</button> <button data-tx style="border:3px solid #5a3320;border-radius:10px;background:#fff;cursor:pointer;font-family:MyFont,sans-serif;padding:2px 10px">관리 끝내기</button></div>'
+      : '<div style="margin-top:6px"><button data-tl style="border:0;background:none;cursor:pointer;font-family:MyFont,sans-serif;color:#5a3320;opacity:.55;font-size:13px">🔒 선생님</button></div>';
+    el.style.fontFamily = "var(--body,'MyFont',sans-serif)"; el.innerHTML = head + rows + foot;
     el.querySelectorAll('canvas').forEach(cv => { const e = list[cv.dataset.i]; Avatar.draw(cv.getContext('2d'), Object.assign(Avatar.defaults(), e.cfg), 0, 2, 2, 0); });
     el.onclick = async ev => {
       const t = ev.target; if (!t.closest) return; const b = t.closest('button'); if (!b) return;
