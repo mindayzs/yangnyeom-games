@@ -2,7 +2,7 @@
 (function () {
   try {
     const sc = document.currentScript, base = sc && sc.src ? sc.src.replace(/[^\/]*$/, '') : '', st = document.createElement('style');
-    st.textContent = "@font-face{font-family:'BodyFont';src:url('" + base + "fonts/bodyfont.woff2') format('woff2');font-display:swap}:root{--body:'BodyFont','MyFont','Malgun Gothic',sans-serif}";
+    st.textContent = "@font-face{font-family:'BodyFont';src:url('" + base + "fonts/bodyfont.woff2') format('woff2');font-display:swap}:root{--body:'BodyFont','MyFont','Malgun Gothic',sans-serif}body,body *{word-break:keep-all;overflow-wrap:break-word}";
     document.head.appendChild(st);
   } catch (e) {}
 })();
