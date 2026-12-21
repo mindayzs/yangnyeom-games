@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한밤의 학교 탐방</title>
+<style>
+@font-face{font-family:'MyFont';src:url('../../fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--bg:#10101a;--pn:#1d1d31;--ln:#6c63a8;--tx:#f3eee0;--y:#ffd23f;--r:#ff6b5a;--g:#4cc38a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font-family:'MyFont',sans-serif;color:var(--tx);background:var(--bg);min-height:100vh;-webkit-user-select:none;user-select:none}
+header{background:#171728;border-bottom:4px solid var(--ln);padding:6px 12px;display:flex;align-items:center;gap:10px}
+header a{text-decoration:none;font-size:26px}header b{font-weight:400;font-size:22px}
+#room{margin-left:auto;background:var(--y);color:#3a2a10;border-radius:10px;padding:2px 10px;font-size:18px}
+main{max-width:860px;margin:10px auto;padding:0 10px}
+.panel{background:var(--pn);border:4px solid var(--ln);border-radius:16px;padding:12px;margin-bottom:10px;text-align:center}
+.btn{font-family:inherit;font-size:20px;color:#3a2a10;background:var(--y);border:4px solid #3a2a10;border-radius:12px;padding:6px 16px;cursor:pointer;box-shadow:0 4px 0 #3a2a10;margin:4px}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #3a2a10}.btn.g{background:var(--g)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.tabs{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.tab{font-family:inherit;font-size:18px;color:var(--tx);background:#2b2b47;border:3px solid var(--ln);border-radius:12px 12px 0 0;padding:4px 14px;cursor:pointer}.tab.on{background:var(--ln)}
+input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4px solid var(--ln);border-radius:10px;padding:6px;letter-spacing:4px;background:#0f0f1c;color:var(--tx)}
+#msg{color:var(--r);min-height:24px;margin:6px 0 0}
+.rule{font-size:16px;line-height:1.55;background:#14142a;border:3px dashed var(--ln);border-radius:12px;padding:8px;margin-top:10px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.chip{background:#2b2b47;border:3px solid var(--ln);border-radius:12px;padding:3px 8px;min-width:84px;font-size:15px}.chip.me{border-color:var(--y);background:#3a3550}.chip canvas{display:block;margin:0 auto;background:#2a3a5c;border-radius:6px;image-rendering:pixelated}
+.chip.done{border-color:var(--g)}
+#code{font-size:56px;letter-spacing:8px;background:#0f0f1c;border:4px dashed var(--ln);border-radius:14px;display:inline-block;padding:0 18px}
+#top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:8px}
+#tm{font-size:30px;min-width:4.2em;text-align:left}#tm.low{color:var(--r);animation:bl .5s infinite alternate}@keyframes bl{to{opacity:.4}}
+#rm{font-size:18px;background:#2b2b47;border-radius:10px;padding:3px 10px}
+#stage{position:relative;width:100%;aspect-ratio:16/9;border:4px solid var(--ln);border-radius:12px;overflow:hidden;background:#000;touch-action:none}
+canvas#scene{width:100%;height:100%;display:block;cursor:none;touch-action:none}
+#note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,420px);background:#f4e8c8;color:#3a2a10;border:5px solid #8a6a3a;border-radius:6px;padding:12px 16px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);text-align:center;transform-origin:center;animation:np .25s}
+@keyframes np{from{transform:translate(-50%,-50%) scale(.6) rotate(-6deg);opacity:0}}
+#note h3{margin:0 0 6px;font-weight:400;font-size:22px}#note p{margin:0 0 8px;font-size:20px;line-height:1.4}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#f4e8c8;color:#3a2a10;border:4px solid #3a2a10;border-radius:12px;padding:4px 16px;font-size:20px;text-align:center;max-width:92%;pointer-events:none}
+#toast.bad{background:#ffb8ae}#toast.ok{background:#bdf0cf}#toast.bonus{background:#fff2a8}
+#open{position:absolute;inset:0;background:rgba(0,0,0,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:22px}
+#open small{display:block;max-width:80%;margin-top:6px;font-size:17px;opacity:.9}
+#scare{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(40vw,220px);background:rgba(120,0,0,.55);animation:sc .75s forwards;pointer-events:none}
+@keyframes sc{0%{transform:scale(.6);opacity:0}15%{opacity:1;transform:scale(1.1) rotate(-4deg)}60%{transform:scale(1) rotate(4deg);opacity:1}100%{opacity:0}}
+#ghostbn{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(0,0,0,.6);border:2px solid #fff;border-radius:10px;padding:2px 12px;font-size:17px;pointer-events:none}
+#under{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:640px){#under{grid-template-columns:1fr}}
+#notes,#door{text-align:left;margin:0}
+.nt{background:#f4e8c8;color:#3a2a10;border-radius:6px;padding:4px 10px;margin:5px 0;font-size:17px;line-height:1.35}.nt b{font-weight:400;color:#8a4a1a}
+.dm{margin:4px 0;font-size:16px;opacity:.9}.dbtn{font-size:26px;padding:4px 18px}
+.slots{display:flex;gap:6px;justify-content:center;margin:6px 0}.slot{width:42px;height:52px;border:3px solid var(--y);border-radius:8px;font-size:32px;text-align:center;line-height:48px;background:#0f0f1c}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:360px;margin:auto}.pad .btn{margin:0;padding:6px 0;font-size:22px}
+</style>
+</head>
+<body>
+<header><a href="../../index.html">🏠</a><b id="gtitle">🔦 한밤의 학교 탐방</b><span id="room" hidden></span></header>
+<main>
+<section id="s-menu" class="panel">
+  <div class="tabs"><button class="tab on" id="tb-start">🎮 시작</button><button class="tab" id="tb-hof">🏆 명예의 전당</button></div>
+  <div id="menu-start">
+    <div style="font-size:22px">안녕, <b id="who"></b>! 🔦</div>
+    <div id="modeinfo" class="rule"></div>
+    <p style="margin:10px 0 0"><button class="btn" id="solo">🎮 혼자 연습하기</button> <button class="btn g" id="mk">🏠 방 만들기 (팀 만들기)</button></p>
+    <input id="cin" inputmode="numeric" maxlength="4" placeholder="0000"><button class="btn" id="jn">🚪 입장하기</button>
+    <div id="msg"></div>
+  </div>
+  <div id="menu-hof" hidden><h3 style="font-weight:400;margin:4px 0">🏆 명예의 전당</h3><div id="hofbox"></div></div>
+</section>
+<section id="s-lobby" class="panel" hidden>
+  <div>팀원들에게 이 방 코드를 알려줘요! (3~4명이 가장 좋아요)</div><div id="code"></div>
+  <h3 style="font-weight:400;margin:8px 0">👥 모인 팀원</h3><div class="chips" id="lobbyP"></div>
+  <button class="btn g" id="start" hidden>▶ 탐방 시작!</button><div id="wait">방장이 시작하길 기다려요…</div>
+</section>
+<section id="s-play" hidden>
+  <div id="top"><span id="tm">⏱ 0:00</span><span id="rm"></span><div class="chips" id="teamchips"></div></div>
+  <div id="stage">
+    <canvas id="scene" width="800" height="450"></canvas>
+    <div id="toast" hidden></div>
+    <div id="ghostbn" hidden>👻 유령이 나타났어요! 손전등으로 비춰요!</div>
+    <div id="note" hidden><h3 id="noteTitle"></h3><p id="noteText"></p><button class="btn g" id="noteOk">주머니에 넣기</button></div>
+    <div id="open" hidden></div>
+    <div id="scare" hidden></div>
+  </div>
+  <div id="under">
+    <div class="panel" id="notes"></div>
+    <div class="panel" id="door"></div>
+  </div>
+</section>
+<section id="s-end" class="panel" hidden>
+  <h2 id="endTitle" style="font-weight:400;margin:4px 0"></h2><div id="endInfo"></div><div class="chips" id="endP" style="margin:8px 0"></div>
+  <div id="endHof"></div>
+  <button class="btn g" id="again" hidden>🔁 한 번 더!</button><div id="wait2">방장이 다시 시작하길 기다려요…</div>
+  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🏠 홈으로</a>
+</section>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../../shared.js"></script>
+<script src="../../questions.js"></script>
+<script src="../../net.js"></script>
+<script src="logic.js"></script>
+<script>
+const $ = i => document.getElementById(i);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MODE = new URLSearchParams(location.search).get('mode') === 'fun' ? 'fun' : 'class';
+const GAME_ID = 'schoolescape-' + MODE, PREFIX = 'ybgesc-';
+const CFG = EscapeLogic.MODES[MODE];
+const prof = Avatar.load() || { name: '친구', cfg: Avatar.defaults() };
+const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+$('gtitle').textContent = '🔦 한밤의 학교 탐방 · ' + CFG.label; $('who').textContent = prof.name;
+$('modeinfo').innerHTML = MODE === 'class'
+  ? '📚 <b>수업용</b>: 팀원들이 어두운 학교를 손전등으로 탐험해요. 각자 <b>문제 쪽지와 보기 쪽지</b>를 한 장씩 찾아서 <b>말로 알려 주고</b>, 함께 정답을 골라 문을 열어요!<br>⏱ 제한 시간 ' + fmt(CFG.time) + ' · 정답 +10초 · 오답 -15초 · 👻 유령은 친구예요. 비추면 +3초!'
+  : '👻 <b>쉬는시간용</b>: 어두운 학교에서 <b>수수께끼 쪽지</b>를 찾아 <b>4자리 비밀번호</b>를 알아내요. 쪽지는 팀원마다 나눠져 있어요!<br>⏱ 제한 시간 ' + fmt(CFG.time) + ' · 오답 -15초 · 😱 유령이 나타나면 손전등으로 비춰서 쫓아내요. 놀라면 -8초!';
+const show = n => { ['menu', 'lobby', 'play', 'end'].forEach(s => $('s-' + s).hidden = s !== n); };
+const note = t => $('msg').textContent = t;
+
+// ---------- 효과음 ----------
+let AC, muted = false;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, d, type = 'sine', v = .1, to = null, at = 0) { if (muted) return; const a = ac(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d); }
+function noise(d, v = .2, fc = 1500, sweep = 0) { if (muted) return; const a = ac(); if (!a) return; const n = a.sampleRate * d | 0, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = fc; if (sweep) f.frequency.linearRampToValueAtTime(sweep, a.currentTime + d); g.gain.value = v; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); }
+const SFX = {
+  press: () => tone(700, .05, 'square', .05), click: () => noise(.05, .1, 3000),
+  paper: () => noise(.18, .18, 4000), found: () => [660, 880, 1100].forEach((f, i) => tone(f, .12, 'triangle', .1, null, i * .07)),
+  bad: () => { tone(160, .3, 'sawtooth', .12, 90); tone(150, .3, 'square', .06, 80, .05); },
+  ok: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .1, null, i * .09)),
+  door: () => { tone(90, .9, 'sawtooth', .07, 220); noise(.8, .08, 600, 1500); },
+  bonus: () => [880, 1320].forEach((f, i) => tone(f, .14, 'triangle', .1, null, i * .09)),
+  scare: () => { tone(70, .6, 'sawtooth', .22, 40); noise(.5, .3, 2500); tone(1500, .3, 'square', .06, 300); },
+  ghost: () => { noise(1.1, .12, 400, 1800); tone(300, 1, 'sine', .05, 520); },
+  tick: () => tone(900, .05, 'square', .05), start: () => [196, 233, 196].forEach((f, i) => tone(f, .25, 'sine', .1, null, i * .2)),
+  win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', .1, null, i * .12)),
+  lose: () => [330, 262, 220, 165].forEach((f, i) => tone(f, .3, 'sawtooth', .08, null, i * .25))
+};
+const sfx = n => { try { SFX[n](); } catch (e) {} };
+addEventListener('pointerdown', () => ac(), { once: true });
+
+// ---------- 연결과 규칙(방장 기기에서만 규칙 엔진이 돌아가요) ----------
+let engine = null, hostApi = null, joinApi = null, isHost = false, solo = false, ME = null, S = null, roomCode = '', tickTimer = null;
+let M = { room: -1, pieces: [], found: new Set(), notes: [] }, items = [], lastSeq = 0, lastTime = -1, lastRoom = -1, endSaved = false, codeBuf = '';
+let rejected = false;
+function deliver(m) { if (m.t === 'state') onState(m.s); else if (m.t === 'mine') onMine(m); else if (m.t === 'full') { rejected = true; note('방이 가득 찼거나(4명까지) 이미 시작했어요.'); } }
+function setupEngine() {
+  engine = EscapeLogic.createEngine({ mode: MODE, questions: QUESTIONS, emit: (to, m) => {
+    if (to === '*') { if (hostApi) hostApi.sendAll(m); deliver(m); } else if (to === 'host') deliver(m); else if (hostApi) hostApi.sendTo(to, m);
+  } });
+}
+const sendAction = m => { if (isHost) engine.handle('host', m); else if (joinApi) joinApi.send(m); };
+function startTimer() { clearInterval(tickTimer); tickTimer = setInterval(() => engine.tick(), 1000); }
+function setRoomLabel() { $('room').hidden = !roomCode; $('room').textContent = '방 코드 ' + roomCode; }
+$('solo').onclick = () => { ac(); setupEngine(); isHost = true; solo = true; ME = 'host'; engine.addPlayer('host', prof.name, prof.cfg); startTimer(); engine.start(); };
+$('mk').onclick = () => {
+  ac(); if (!Net.isLocal() && typeof Peer === 'undefined') return note('인터넷 연결을 확인해요.'); note('방을 만드는 중…'); setupEngine();
+  hostApi = Net.host({ prefix: PREFIX,
+    onReady: c => { roomCode = c; isHost = true; ME = 'host'; setRoomLabel(); startTimer(); engine.addPlayer('host', prof.name, prof.cfg); },
+    onJoin: (id, h) => { if (!engine.addPlayer(id, h && h.name, h && h.cfg)) { hostApi.sendTo(id, { t: 'full' }); hostApi.kick(id); } },
+    onMsg: (id, m) => engine.handle(id, m), onLeave: id => engine.removePlayer(id), onError: e => note('연결 오류: ' + e) });
+};
+$('jn').onclick = () => {
+  ac(); const c = $('cin').value.trim(); if (c.length !== 4) return note('4자리 방 코드를 입력해요!'); note('들어가는 중…');
+  joinApi = Net.join({ prefix: PREFIX, code: c, hello: { name: prof.name, cfg: prof.cfg },
+    onOpen: id => { ME = id; roomCode = c; setRoomLabel(); }, onMsg: deliver,
+    onClose: () => { if (rejected) { joinApi = null; return; } alert('방장이 나갔어요. 처음 화면으로 돌아가요.'); location.reload(); }, onError: (k, t) => note(t) });
+};
+$('start').onclick = () => engine.start();
+$('again').onclick = () => { engine.reset(); if (solo) engine.start(); };
+$('tb-start').onclick = () => { $('menu-start').hidden = false; $('menu-hof').hidden = true; $('tb-start').classList.add('on'); $('tb-hof').classList.remove('on'); };
+$('tb-hof').onclick = () => { $('menu-start').hidden = true; $('menu-hof').hidden = false; $('tb-hof').classList.add('on'); $('tb-start').classList.remove('on'); Scores.render($('hofbox'), GAME_ID, prof.name, 10); };
+
+// ---------- 상태가 오면 화면 바꾸기 ----------
+function chipHtml(p, withFound) {
+  const st = withFound ? `<br><span>🔎 ${p.found}/${p.total}${p.total && p.found >= p.total ? ' ✅' : ''}</span>` : '';
+  return `<div class="chip${p.id === ME ? ' me' : ''}${withFound && p.total && p.found >= p.total ? ' done' : ''}"><canvas data-id="${esc(p.id)}" width="32" height="52"></canvas>${esc(p.name)}${st}</div>`;
+}
+function paintChips(el, players) {
+  el.querySelectorAll('canvas').forEach(cv => { const p = players.find(x => String(x.id) === cv.dataset.id); if (p) Avatar.draw(cv.getContext('2d'), Object.assign(Avatar.defaults(), p.cfg), 0, 2, 2, 0); });
+}
+function onState(s) {
+  const prev = S; S = s;
+  if (s.phase === 'lobby') {
+    show('lobby'); endSaved = false; $('code').textContent = roomCode || '연습'; $('lobbyP').innerHTML = s.players.map(p => chipHtml(p, false)).join(''); paintChips($('lobbyP'), s.players);
+    $('start').hidden = !isHost; $('wait').hidden = isHost; $('start').textContent = s.players.length < 3 ? '▶ 시작 (3~4명이 더 재미있어요)' : '▶ 탐방 시작!';
+  } else if (s.phase === 'play') {
+    show('play'); renderPlay(prev);
+  } else if (s.phase === 'end') {
+    show('end'); renderEnd();
+  }
+  if (s.ev.seq !== lastSeq) { lastSeq = s.ev.seq; if (s.ev.text) toast(s.ev); }
+}
+function toast(e) {
+  const t = $('toast'); t.hidden = false; t.className = e.type; t.textContent = e.text;
+  if (e.type === 'bad') { sfx('bad'); shake(); } else if (e.type === 'ok') sfx('ok'); else if (e.type === 'bonus') sfx('bonus');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2400);
+}
+function shake() { const st = $('stage'); st.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-10px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 300 }); }
+function renderPlay(prev) {
+  const s = S;
+  $('tm').textContent = '⏱ ' + fmt(s.timeLeft); $('tm').className = s.timeLeft <= 30 ? 'low' : '';
+  if (s.timeLeft <= 10 && s.timeLeft > 0 && s.timeLeft !== lastTime) sfx('tick'); lastTime = s.timeLeft;
+  $('rm').textContent = `🚪 ${Math.min(s.rooms, s.roomIdx + 1)}/${s.rooms} · ${s.roomName}`;
+  $('teamchips').innerHTML = s.players.map(p => chipHtml(p, true)).join(''); paintChips($('teamchips'), s.players);
+  const op = $('open');
+  if (s.opening > 0) {
+    if (op.hidden) { sfx('door'); }
+    op.hidden = false; op.innerHTML = `<div style="font-size:60px">🚪</div><div>정답! 문이 열려요… (${s.opening})</div>${s.ev.extra ? `<small>💡 ${esc(s.ev.extra)}</small>` : ''}`;
+  } else op.hidden = true;
+  if (s.roomIdx !== lastRoom) { lastRoom = s.roomIdx; codeBuf = ''; closeNote(); }
+  renderDoor();
+}
+function renderDoor() {
+  const s = S, d = $('door');
+  if (s.opening) { d.innerHTML = '<b>🚪 문이 열려요…</b>'; return; }
+  const ready = s.need > 0 && s.foundCount >= s.need;
+  if (s.kind === 'quiz') {
+    d.innerHTML = `<b>🚪 문 자물쇠</b><div class="dm">${ready ? '쪽지를 모두 모았어요! 정답이라고 생각하는 번호를 눌러요. (틀리면 -15초)' : `🔒 팀원 쪽지를 모두 찾아야 열려요 (${s.foundCount}/${s.need})`}</div><div style="text-align:center">` +
+      Array.from({ length: s.nOpts }, (_, i) => `<button class="btn dbtn" data-i="${i}" ${ready ? '' : 'disabled'}>${'①②③④'[i]}</button>`).join('') + '</div>';
+    d.querySelectorAll('.dbtn').forEach(b => b.onclick = () => { sfx('press'); sendAction({ t: 'ans', i: +b.dataset.i }); });
+  } else {
+    d.innerHTML = `<b>🚪 비밀번호 자물쇠</b><div class="dm">${ready ? '쪽지를 모두 모았어요! 번호를 순서대로 눌러요. (틀리면 -15초)' : `🔒 팀원 쪽지를 모두 찾아야 열려요 (${s.foundCount}/${s.need})`}</div>` +
+      `<div class="slots">${[0, 1, 2, 3].map(i => `<div class="slot">${codeBuf[i] || ''}</div>`).join('')}</div><div class="pad">` +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="btn kp" data-k="${n}" ${ready ? '' : 'disabled'}>${n}</button>`).join('') +
+      `<button class="btn kp" data-k="<" ${ready ? '' : 'disabled'}>⌫</button></div><div style="text-align:center"><button class="btn g" id="kopen" ${ready && codeBuf.length === 4 ? '' : 'disabled'}>🔓 열기</button></div>`;
+    d.querySelectorAll('.kp').forEach(b => b.onclick = () => { sfx('press'); if (b.dataset.k === '<') codeBuf = codeBuf.slice(0, -1); else if (codeBuf.length < 4) codeBuf += b.dataset.k; renderDoor(); });
+    const ko = $('kopen'); if (ko) ko.onclick = () => { sendAction({ t: 'code', digits: codeBuf }); codeBuf = ''; };
+  }
+}
+function renderEnd() {
+  const r = S.result; if (!r) return;
+  $('endTitle').textContent = r.win ? '🎉 탈출 성공! 모두 함께 학교를 빠져나왔어요!' : '😱 시간 초과… 학교에 갇혔어요!';
+  let rank = '';
+  if (!endSaved) { endSaved = true; sfx(r.win ? 'win' : 'lose'); if (r.score > 0) { const x = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: r.score }); rank = (x.isBest ? '🎉 내 최고 기록! ' : '') + `🏆 명예의 전당 ${x.rank}위`; } }
+  $('endInfo').innerHTML = `<p>탈출한 방 <b>${r.cleared}/${S.rooms}</b> · 남은 시간 <b>${fmt(r.timeLeft)}</b><br>팀 점수 <b>${r.score}</b>점 ${rank ? '<br>' + rank : ''}</p>`;
+  $('endP').innerHTML = S.players.map(p => chipHtml(p, false)).join(''); paintChips($('endP'), S.players);
+  Scores.render($('endHof'), GAME_ID, prof.name, 5);
+  $('again').hidden = !isHost; $('wait2').hidden = isHost;
+}
+
+// ---------- 어두운 학교와 손전등 ----------
+const cv = $('scene'), ctx = cv.getContext('2d'), dark = document.createElement('canvas'); dark.width = 800; dark.height = 450; const dctx = dark.getContext('2d');
+const THEMES = [
+  { wall: '#4d5a78', floor: '#6f553d', rects: [[110, 55, 580, 115, '#27473a'], [100, 48, 600, 8, '#8b6b3e'], [100, 170, 600, 8, '#8b6b3e']], texts: [['3학년 3반 ♪', 400, 120, 34, '#cfe8d8']], props: [['🕐', 400, 30, 34], ['🎒', 90, 330, 34], ['📚', 700, 330, 34], ['🪑', 200, 350, 42], ['🪑', 400, 365, 42], ['🪑', 600, 350, 42]] },
+  { wall: '#3f6b64', floor: '#59606b', rects: [[50, 205, 270, 18, '#9a8f78'], [480, 205, 270, 18, '#9a8f78']], texts: [], props: [['🔬', 120, 185, 42], ['🧪', 230, 188, 36], ['⚗️', 560, 185, 42], ['🧫', 670, 188, 34], ['💀', 400, 110, 64], ['🦴', 700, 400, 34], ['🧬', 90, 90, 40]] },
+  { wall: '#68507a', floor: '#4a3b52', rects: [[540, 60, 190, 12, '#a78bc4']], texts: [['♪ ♫ ♪', 300, 80, 42, '#e8d2ff']], props: [['🎹', 190, 200, 64], ['🥁', 560, 200, 58], ['🎻', 400, 170, 46], ['🎺', 700, 120, 40], ['🎼', 90, 110, 40], ['🔔', 640, 360, 34]] },
+  { wall: '#5c5a45', floor: '#6b5538', rects: [[40, 70, 720, 12, '#7c6a45'], [40, 150, 720, 12, '#7c6a45'], [40, 230, 720, 12, '#7c6a45']], texts: [], props: [['📚', 100, 55, 34], ['📚', 250, 135, 34], ['📕', 400, 55, 34], ['📗', 560, 135, 34], ['📘', 700, 215, 34], ['🪑', 200, 360, 42], ['🕯️', 650, 350, 42], ['🌐', 120, 220, 40]] }
+];
+function drawRoom(i) {
+  const T = THEMES[i % THEMES.length];
+  ctx.fillStyle = T.wall; ctx.fillRect(0, 0, 800, 270); ctx.fillStyle = T.floor; ctx.fillRect(0, 270, 800, 180);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < 800; x += 80) ctx.fillRect(x, 270, 3, 180); for (let y = 300; y < 450; y += 40) ctx.fillRect(0, y, 800, 2);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 262, 800, 10);
+  T.rects.forEach(r => { ctx.fillStyle = r[4]; ctx.fillRect(r[0], r[1], r[2], r[3]); });
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '30px MyFont';
+  T.texts.forEach(t => { ctx.font = t[3] + 'px MyFont'; ctx.fillStyle = t[4]; ctx.fillText(t[0], t[1], t[2]); });
+  T.props.forEach(p => { ctx.font = p[3] + 'px sans-serif'; ctx.fillText(p[0], p[1], p[2]); });
+  ctx.font = '64px sans-serif'; ctx.fillText('🚪', 745, 225);
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hashStr = s => { let h = 7; for (const c of String(s)) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return h; };
+const DECOYS = MODE === 'class'
+  ? [['📄', '빈 종이예요. 아무것도 안 적혀 있어요.', 0], ['🧦', '누가 흘린 양말이네요…', 0], ['📎', '클립이에요. 쓸모는 없어요.', 0], ['✏️', '부러진 연필이에요.', 0], ['🍬', '사탕이에요! (먹으면 안 돼요 😋)', 0], ['🪥', '칫솔이 왜 여기에?', 0]]
+  : [['📄', '빈 종이예요.', 0], ['🕷️', '으악, 거미다!', 1], ['🐀', '찍찍! 쥐다!', 1], ['💀', '해골 모형이에요… 으악!', 1], ['🦇', '박쥐가 휙!', 1], ['🧦', '양말이에요.', 0], ['🕸️', '거미줄이에요.', 0]];
+function placeItem(it, rnd) {
+  for (let k = 0; k < 60; k++) {
+    const x = 70 + rnd() * 660, y = 110 + rnd() * 300;
+    if (items.every(o => Math.hypot(o.x - x, o.y - y) > 115 || k > 50)) { it.x = x; it.y = y; return; }
+  }
+  it.x = 70 + rnd() * 660; it.y = 110 + rnd() * 300;
+}
+function onMine(m) {
+  if (!m.add) {
+    M = { room: m.room, pieces: m.pieces.slice(), found: new Set(), notes: [] }; items = [];
+    const rnd = mulberry(m.room * 7919 + hashStr(ME || 'x'));
+    m.pieces.forEach(p => { const it = { kind: 'clue', emoji: '📜', piece: p, got: false }; placeItem(it, rnd); items.push(it); });
+    const n = MODE === 'class' ? 6 : 7, pool = DECOYS.slice();
+    for (let i = 0; i < n; i++) { const d = pool[(rnd() * pool.length) | 0]; const it = { kind: 'decoy', emoji: d[0], msg: d[1], scary: d[2], got: false }; placeItem(it, rnd); items.push(it); }
+    resetGhost(true);
+  } else {
+    const rnd = mulberry(Date.now() & 0xffff);
+    m.pieces.forEach(p => { M.pieces.push(p); const it = { kind: 'clue', emoji: '📜', piece: p, got: false }; placeItem(it, rnd); items.push(it); });
+  }
+  renderNotes();
+}
+function renderNotes() {
+  const mine = M.pieces.length, got = M.found.size;
+  $('notes').innerHTML = `<b>🎒 내 쪽지</b><div class="dm">${mine ? `내가 찾을 쪽지: ${got}/${mine}${got >= mine ? ' ✅ 다 찾았어요! 팀원들에게 말로 알려 줘요.' : ' — 어두운 방을 손전등으로 비춰서 📜 를 찾아요!'}` : '(쪽지가 없어요)'}</div>` +
+    M.notes.map(n => `<div class="nt"><b>${esc(n.label)}</b> ${esc(n.text)}</div>`).join('');
+}
+function openNote(p) { $('noteTitle').textContent = p.label; $('noteText').textContent = p.text; $('note').hidden = false; }
+function closeNote() { $('note').hidden = true; }
+$('noteOk').onclick = () => { sfx('click'); closeNote(); };
+addEventListener('keydown', e => { if (e.code === 'Escape' || e.code === 'Enter') closeNote(); });
+function scare(emoji) { const el = $('scare'); el.hidden = false; el.textContent = emoji; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; sfx('scare'); clearTimeout(scare.h); scare.h = setTimeout(() => el.hidden = true, 780); }
+
+const L = { x: 400, y: 260, tx: 400, ty: 260 };
+let flick = 0, nextFlick = 6, ghost = null, nextGhost = 20, lastT = 0, now = 0;
+const lightR = () => (MODE === 'class' ? 100 : 88) * (flick > 0 ? 0.45 + 0.4 * Math.random() : 1);
+function resetGhost(first) { ghost = null; nextGhost = now + (MODE === 'class' ? 28 + Math.random() * 14 : 12 + Math.random() * 10); $('ghostbn').hidden = true; if (first) nextFlick = now + 5 + Math.random() * 8; }
+function cpos(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+cv.addEventListener('pointermove', e => { const p = cpos(e); L.tx = p.x; L.ty = p.y; });
+cv.addEventListener('pointerdown', e => { const p = cpos(e); L.tx = p.x; L.ty = p.y; L.x = p.x; L.y = p.y; tryPick(p); });
+function tryPick(p) {
+  if (!S || S.phase !== 'play' || S.opening || !$('note').hidden) return;
+  const R = lightR() * 1.0; let best = null, bd = 44;
+  items.forEach(it => { if (it.got) return; const d = Math.hypot(it.x - p.x, it.y - p.y); if (d < bd && Math.hypot(it.x - L.x, it.y - L.y) < Math.max(R, 70) * 0.95) { best = it; bd = d; } });
+  if (!best) return; best.got = true;
+  if (best.kind === 'clue') {
+    M.found.add(best.piece.id); M.notes.push(best.piece); sendAction({ t: 'found', pid: best.piece.id }); sfx('paper'); setTimeout(() => sfx('found'), 120); openNote(best.piece); renderNotes();
+  } else {
+    if (best.scary) { scare(best.emoji); } else sfx('click');
+    const tt = $('toast'); tt.hidden = false; tt.className = ''; tt.textContent = best.emoji + ' ' + best.msg; clearTimeout(toast.h); toast.h = setTimeout(() => tt.hidden = true, 1800);
+  }
+}
+function updateGhost(dt) {
+  if (!S || S.phase !== 'play' || S.opening) { if (ghost) resetGhost(); return; }
+  if (flick > 0) flick -= dt; else if (now >= nextFlick) { flick = 0.35 + Math.random() * 0.3; nextFlick = now + (MODE === 'class' ? 14 + Math.random() * 14 : 6 + Math.random() * 8); }
+  if (!ghost && now >= nextGhost) {
+    const left = Math.random() < .5; ghost = { x: left ? -40 : 840, by: 120 + Math.random() * 220, vx: (left ? 1 : -1) * (35 + Math.random() * 20), lit: 0, born: now, life: MODE === 'class' ? 10 : 8, fade: 0, gone: false };
+    $('ghostbn').hidden = false; $('ghostbn').textContent = MODE === 'class' ? '👻 친구 유령이 나타났어요! 비춰 주면 도망가요 (+3초)' : '👻 유령이 나타났어요! 손전등으로 비춰서 쫓아내요!'; sfx('ghost'); if (MODE === 'fun') flick = 0.6;
+  }
+  if (!ghost) return;
+  if (ghost.gone) { ghost.fade += dt; if (ghost.fade > .7) resetGhost(); return; }
+  ghost.x += ghost.vx * dt; ghost.y = ghost.by + Math.sin((now - ghost.born) * 2.2) * 28;
+  const need = MODE === 'class' ? 0.9 : 1.3;
+  if (Math.hypot(ghost.x - L.x, ghost.y - L.y) < lightR() * 0.9) ghost.lit += dt; else ghost.lit = Math.max(0, ghost.lit - dt * 0.5);
+  if (ghost.lit >= need) { ghost.gone = true; ghost.fade = 0; sendAction({ t: 'ghost', r: 'scared' }); $('ghostbn').hidden = true; sfx('bonus'); }
+  else if (now - ghost.born > ghost.life || ghost.x < -80 || ghost.x > 880) {
+    if (MODE === 'fun') { sendAction({ t: 'ghost', r: 'missed' }); scare('👻'); }
+    ghost.gone = true; ghost.fade = 0; $('ghostbn').hidden = true; ghost.missed = true;
+  }
+}
+function draw() {
+  ctx.clearRect(0, 0, 800, 450); drawRoom(S ? S.roomIdx : 0);
+  const R = lightR();
+  items.forEach(it => {
+    if (it.got) return; const d = Math.hypot(it.x - L.x, it.y - L.y); if (d > R * 1.05) return;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '36px sans-serif';
+    if (it.kind === 'clue' && d < R * 0.75) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18; }
+    ctx.fillText(it.emoji, it.x, it.y + Math.sin(now * 3 + it.x) * 2); ctx.restore();
+  });
+  if (ghost && !(ghost.gone && ghost.missed)) {
+    const lit = Math.hypot(ghost.x - L.x, ghost.y - L.y) < R * 1.0; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '58px sans-serif';
+    ctx.globalAlpha = ghost.gone ? Math.max(0, 1 - ghost.fade / .7) : (lit ? 0.95 : 0.1 + 0.05 * Math.sin(now * 6)); if (ghost.gone) ctx.translate(0, -ghost.fade * 60); ctx.fillText('👻', ghost.x, ghost.y); ctx.restore();
+  }
+  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, 800, 450); dctx.fillStyle = 'rgba(3,3,16,0.965)'; dctx.fillRect(0, 0, 800, 450);
+  dctx.globalCompositeOperation = 'destination-out';
+  const g = dctx.createRadialGradient(L.x, L.y, R * 0.25, L.x, L.y, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  dctx.fillStyle = g; dctx.fillRect(0, 0, 800, 450); ctx.drawImage(dark, 0, 0);
+  const w = ctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, R); w.addColorStop(0, 'rgba(255,230,150,.16)'); w.addColorStop(1, 'rgba(255,230,150,0)'); ctx.fillStyle = w; ctx.fillRect(0, 0, 800, 450);
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(L.x, L.y, 6, 0, 7); ctx.stroke();
+  const v = ctx.createRadialGradient(400, 225, 200, 400, 225, 480); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, 800, 450);
+}
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t; now += dt;
+  L.x += (L.tx - L.x) * Math.min(1, dt * 20); L.y += (L.ty - L.y) * Math.min(1, dt * 20);
+  if (S && S.phase === 'play') { updateGhost(dt); draw(); }
+  requestAnimationFrame(loop);
+}
+document.fonts.load('20px MyFont').finally(() => requestAnimationFrame(loop));
+// 테스트/연습용: 현재 상태를 밖에서 볼 수 있게 해 둬요
+window.__esc = { forceGhost() { nextGhost = 0; }, get S() { return S; }, get items() { return items; }, get M() { return M; }, L, get ghost() { return ghost; }, tryPick, get engine() { return engine; } };
+show('menu');
+</script>
+</body>
+</html>

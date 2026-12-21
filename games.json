@@ -1,0 +1,38 @@
+[
+  {
+    "id": "runner",
+    "title": "치킨 허들 달리기",
+    "desc": "120초! 점점 빨라지는 코스를 달리며 퀴즈를 풀어요!",
+    "path": "games/runner/index.html",
+    "emoji": "🏃",
+    "color": "#ff8a5c",
+    "subject": "달리기 + 교과 퀴즈 + 명예의 전당"
+  },
+  {
+    "id": "fruitbell",
+    "title": "과일 종 울리기",
+    "desc": "과일이 딱 5개면 종을 울려요! 친구들과 대결!",
+    "path": "games/fruitbell/index.html",
+    "emoji": "🔔",
+    "color": "#ffb703",
+    "subject": "대결 · 덧셈"
+  },
+  {
+    "id": "schoolescape-class",
+    "title": "한밤의 학교 탐방 (수업용)",
+    "desc": "손전등으로 쪽지를 찾아 팀이 함께 퀴즈를 풀고 탈출해요!",
+    "path": "games/schoolescape/index.html?mode=class",
+    "emoji": "🔦",
+    "color": "#6c63a8",
+    "subject": "협동 · 교과 퀴즈 · 3~4명"
+  },
+  {
+    "id": "schoolescape-fun",
+    "title": "한밤의 학교 탐방 (쉬는시간용)",
+    "desc": "유령을 피해 수수께끼 비밀번호를 풀고 학교를 탈출해요!",
+    "path": "games/schoolescape/index.html?mode=fun",
+    "emoji": "👻",
+    "color": "#3b3b6b",
+    "subject": "협동 · 수수께끼 · 3~4명"
+  }
+]
