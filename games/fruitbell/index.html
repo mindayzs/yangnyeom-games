@@ -38,6 +38,8 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
 #toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:var(--c);border:5px solid var(--b);border-radius:16px;padding:8px 20px;font-size:24px;box-shadow:0 5px 0 var(--b);z-index:9;display:none;text-align:center}
 #toast.win{background:#c8f7c5}#toast.wrong{background:#ffc9c4}#toast.show{display:block;animation:pop .25s}
 .rk{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;margin:6px 0}
+/* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
+.rule{font-family:var(--body,'MyFont',sans-serif)}
 </style>
 </head>
 <body>
