@@ -43,6 +43,8 @@ main{max-width:860px;margin:12px auto;padding:0 10px}
 #toastbox{position:absolute;left:0;right:0;top:8px;text-align:center;pointer-events:none}
 .sub{font-size:14px;opacity:.7}
 @media(max-width:560px){.dcard h3{font-size:19px}.dcard .em{font-size:34px}.dcard small{font-size:12px}.chip{min-width:54px}.chip .e{font-size:24px}}
+/* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
+.rule,#info p,.dcard small{font-family:var(--body,'MyFont',sans-serif)}
 </style>
 </head>
 <body>
