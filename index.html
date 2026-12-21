@@ -61,6 +61,8 @@ h1 .em{animation:wig 1.6s ease-in-out infinite}
 @keyframes tw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(25deg)}}
 h1{cursor:pointer}
 @media(prefers-reduced-motion:reduce){h1 .ch,h1 .em,.sp{animation:none}.sp{opacity:1}}
+/* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
+.card p{font-family:var(--body,'MyFont',sans-serif)}
 </style>
 </head>
 <body>
