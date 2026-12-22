@@ -338,7 +338,7 @@ function enterEnd(s) {
   $('rank').innerHTML = r.map((p, i) => `<div class="rk">${['🥇', '🥈', '🥉'][i] || (i + 1) + '등'} <b>${esc(p.name)}</b> ${p.score}점</div>`).join('');
   $('again').hidden = !isHost; $('wait2').hidden = isHost; sound.good();
   const mine = s.players.find(p => p.id === me);
-  if (mine && !scored) { scored = true; const res = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: mine.score }); $('endmsg').textContent = res.isBest ? '🎉 내 최고 점수예요!' : '';
+  if (mine && !scored) { scored = true; Acct.reward('cook', mine.score); const res = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: mine.score }); $('endmsg').textContent = res.isBest ? '🎉 내 최고 점수예요!' : '';
     if (res.remote) res.remote.then(x => { $('endmsg').textContent = x.isBest ? `🎉 우리 반 ${x.rank}위!` : `우리 반 내 순위: ${x.rank}위`; }).catch(() => {}); }
   Scores.render($('endHof'), GAME_ID, prof.name, 5);
 }
