@@ -75,6 +75,7 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
 <script>
 const FR = ['🍓', '🍌', '🍇', '🍋'], TOTAL = 30, GAP = 2300, MAXP = 8;
 const prof = Avatar.load() || { name: '친구', cfg: Avatar.defaults() };
+let fbRew = false;
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const show = n => ['menu', 'lobby', 'play', 'end'].forEach(s => $('s-' + s).hidden = s !== n);
@@ -148,8 +149,10 @@ function render(s) {
     $('playP').innerHTML = html; $('cnt').textContent = `카드 ${s.deal} / ${s.total}`;
     $('tbl').innerHTML = Array.from({ length: 4 }, (_, i) => { const c = s.table[i]; return c ? `<div class="cd${i === s.table.length - 1 ? ' new' : ''}"><div class="fr">${c.f.repeat(c.n)}</div></div>` : '<div class="cd empty"></div>'; }).join('');
   }
+  if (s.phase !== 'end') fbRew = false;
   if (s.phase === 'end') {
     const r = [...s.players].sort((a, b) => b.score - a.score);
+    const mineFb = s.players.find(p => p.id === me); if (mineFb && !fbRew) { fbRew = true; Acct.reward('fruitbell', mineFb.score); }
     $('rank').innerHTML = r.map((p, i) => `<div class="rk">${['🥇', '🥈', '🥉'][i] || (i + 1) + '등'} <b>${esc(p.name)}</b> ${p.score}점</div>`).join('');
     $('again').hidden = !isHost; $('wait2').hidden = isHost;
   }
