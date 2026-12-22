@@ -161,27 +161,27 @@ function drawChicken(c, x, y, col, burnt) {
 const lcs = (a, b) => { const d = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0)); for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = a[i - 1] === b[j - 1] ? d[i - 1][j - 1] + 1 : Math.max(d[i - 1][j], d[i][j - 1]); return d[a.length][b.length]; };
 const accBurger = (a, b) => Math.max(a.length, b.length) ? lcs(a, b) / Math.max(a.length, b.length) : 1;
 function accPizza(a, b) { let m = 0, ta = 0, tb = 0; for (let i = 0; i < 4; i++) { const ca = Array(5).fill(0), cb = Array(5).fill(0); a[i].forEach(t => ca[t]++); b[i].forEach(t => cb[t]++); for (let t = 0; t < 5; t++) m += Math.min(ca[t], cb[t]); ta += a[i].length; tb += b[i].length; } const tot = Math.max(ta, tb); return tot ? m / tot : 1; }
-const BAND = .05; // 치킨: 이 안이면 "완벽 노릇!"
-function ckPts(ms, cur) { const p = ms / cur.cookMs; if (p >= 1) return 0; const dev = Math.abs(p - cur.c); return dev <= BAND ? 40 : Math.round(40 * (1 - Math.min(1, (dev - BAND) / .3))); }
-const ckText = (ms, cur) => { const p = ms / cur.cookMs; return p >= 1 ? '탔어요!' : Math.abs(p - cur.c) <= BAND ? '완벽 노릇!' : p < cur.c ? '덜 익었어요' : '너무 익었어요'; };
+const BAND = .04; // 치킨: 이 안이면 "완벽 노릇!"
+function ckPts(ms, cur, i) { const p = ms / cur.cookMs; if (p >= 1) return 0; const dev = Math.abs(p - cur.cs[i]); return dev <= BAND ? 40 : Math.round(40 * (1 - Math.min(1, (dev - BAND) / .3))); }
+const ckText = (ms, cur, i) => { const p = ms / cur.cookMs; return p >= 1 ? '탔어요!' : Math.abs(p - cur.cs[i]) <= BAND ? '완벽 노릇!' : p < cur.cs[i] ? '덜 익었어요' : '너무 익었어요'; };
 function cleanStack(k, st) {
   if (k === 'burger') return Array.isArray(st) ? st.filter(x => ING[x]).slice(0, 14) : [];
   const o = [[], [], [], []]; if (Array.isArray(st)) for (let i = 0; i < 4; i++) if (Array.isArray(st[i])) o[i] = st[i].map(Number).filter(n => n >= 0 && n < 5).slice(0, 3).sort((a, b) => a - b); return o;
 }
 function gen(R) { // 라운드마다 새 주문을 만들어요
   if (R.k === 'burger') {
-    const mids = []; const pool = R.lv ? ['patty', 'cheese', 'lettuce', 'tomato', 'onion', 'pickle', 'egg'] : ['patty', 'cheese', 'lettuce', 'tomato'];
-    if (!R.lv) mids.push(...shuffle(pool).slice(0, 3));
-    else while (mids.length < 6) { const x = pick(pool); if (mids[mids.length - 1] === x || mids.filter(m => m === x).length >= 2) continue; mids.push(x); }
-    const recipe = ['bunB', ...mids, 'bunT']; return { k: 'burger', lv: R.lv, recipe, of: recipe.length, limit: R.lv ? 50 : 35 };
+    const mids = []; const pool = R.lv ? ['patty', 'cheese', 'lettuce', 'tomato', 'onion', 'pickle', 'egg'] : ['patty', 'cheese', 'lettuce', 'tomato', 'onion', 'pickle'];
+    if (!R.lv) mids.push(...shuffle(pool).slice(0, 4));
+    else while (mids.length < 7) { const x = pick(pool); if (mids[mids.length - 1] === x || mids.filter(m => m === x).length >= 2) continue; mids.push(x); }
+    const recipe = ['bunB', ...mids, 'bunT']; return { k: 'burger', lv: R.lv, recipe, of: recipe.length, limit: R.lv ? 45 : 32 };
   }
   if (R.k === 'pizza') {
-    const types = shuffle([0, 1, 2, 3, 4]).slice(0, R.lv ? 4 : 3), recipe = [];
-    for (let q = 0; q < 4; q++) { const n = R.lv ? 2 + rnd(2) : 1 + rnd(2), a = []; const one = pick(types); for (let i = 0; i < n; i++) a.push(R.lv ? pick(types) : one); recipe.push(a.sort((x, y) => x - y)); }
-    return { k: 'pizza', lv: R.lv, recipe, of: recipe.reduce((s, a) => s + a.length, 0), limit: R.lv ? 55 : 40 };
+    const types = shuffle([0, 1, 2, 3, 4]).slice(0, R.lv ? 5 : 4), recipe = [];
+    for (let q = 0; q < 4; q++) { const n = R.lv ? 3 : 2 + rnd(2), a = []; for (let i = 0; i < n; i++) a.push(pick(types)); recipe.push(a.sort((x, y) => x - y)); }
+    return { k: 'pizza', lv: R.lv, recipe, of: recipe.reduce((s, a) => s + a.length, 0), limit: R.lv ? 48 : 36 };
   }
-  const cookMs = 10000, starts = [0, 2200, 4400];
-  return { k: 'bonus', cookMs, starts, c: .6 + Math.random() * .12, of: 3, limit: (starts[2] + cookMs) / 1000 + 4 };
+  const cookMs = 8000, starts = [0, 1800, 3600];
+  return { k: 'bonus', cookMs, starts, cs: [0, 1, 2].map(() => .55 + Math.random() * .2), of: 3, limit: (starts[2] + cookMs) / 1000 + 4 };
 }
 
 // ================= 방장(호스트): 게임 규칙을 진행해요 =================
@@ -222,8 +222,8 @@ function onAct(id, d) {
     if (perfect) { pts += 10; if (!firstPerfect) { firstPerfect = true; first = true; pts += 15; } }
     p.r = { pts, acc, ms, stack: st, perfect, first }; p.done = true;
   } else if (d.t === 'bres' && cur.k === 'bonus' && Array.isArray(d.ms)) {
-    const m = [0, 1, 2].map(i => Math.max(0, Math.min(cur.cookMs, +d.ms[i] || cur.cookMs))), parts = m.map(x => ckPts(x, cur));
-    p.r = { pts: parts.reduce((a, b) => a + b, 0), parts, ms: m, texts: m.map(x => ckText(x, cur)) }; p.done = true; p.prog = 3;
+    const m = [0, 1, 2].map(i => Math.max(0, Math.min(cur.cookMs, +d.ms[i] || cur.cookMs))), parts = m.map((x, i) => ckPts(x, cur, i));
+    p.r = { pts: parts.reduce((a, b) => a + b, 0), parts, ms: m, texts: m.map((x, i) => ckText(x, cur, i)) }; p.done = true; p.prog = 3;
   } else return;
   sound.done(); if (order.every(i => P[i].done)) endRound(); else broadcast();
 }
@@ -255,7 +255,7 @@ function enterCount(s) {
   $('rtitle').textContent = rTitle(s); $('tm').textContent = '준비!'; $('tm').className = '';
   const [e, n] = INFO[s.cur.k];
   $('stage').innerHTML = `<div class="big">${e} ${s.rn + 1}라운드: ${n}</div>` + (s.cur.k === 'bonus'
-    ? `<div class="rule">🍗 기름 속에서 치킨이 튀겨져요! <b>노릇노릇한 황금색</b>일 때 치킨을 눌러서 꺼내요.<br>너무 일찍 꺼내면 덜 익고, 늦으면 탄다! 치킨은 3개가 차례로 들어와요. (키보드 1·2·3도 돼요)</div>`
+    ? `<div class="rule">🍗 기름 속에서 치킨이 튀겨져요! <b>노릇노릇한 황금색</b>일 때 치킨을 눌러서 꺼내요.<br>너무 일찍 꺼내면 덜 익고, 늦으면 탄다! 치킨은 3개가 차례로 들어오고, <b>조각마다 알맞은 때가 달라요!</b> (키보드 1·2·3도 돼요)</div>`
     : `<div class="grid"><div class="box"><h3>📋 주문 그림</h3><canvas id="cvT" width="${s.cur.k === 'pizza' ? 240 : 220}" height="240"></canvas></div></div><div class="rule">${s.cur.k === 'pizza' ? '재료를 고르고 <b>조각을 눌러서</b> 올려요. 한 조각에 3개까지!' : '재료를 <b>아래에서부터 순서대로</b> 쌓아요. 빵으로 시작해서 빵으로 끝!'}</div>`) + `<div class="cdn" id="cdn">3</div>`;
   if ($('cvT')) paintTarget($('cvT'), s.cur);
   cdN = 3; sound.tick(); tick = setInterval(() => { cdN--; if ($('cdn') && cdN > 0) { $('cdn').textContent = cdN; sound.tick(); } else clearInterval(tick); }, 1000);
@@ -299,7 +299,7 @@ function enterBonus(s) {
 }
 function pull(i) {
   if (!CK || CK.pulled[i] !== null || CK.sent) return; const el = performance.now() - CK.t0 - CK.cur.starts[i]; if (el < 0) return;
-  const ms = Math.min(CK.cur.cookMs, el); CK.pulled[i] = ms; CK.label[i] = ckText(ms, CK.cur) + ' +' + ckPts(ms, CK.cur); const good = ckPts(ms, CK.cur) >= 30; good ? sound.good() : sound.bad(); finishCk();
+  const ms = Math.min(CK.cur.cookMs, el); CK.pulled[i] = ms; CK.label[i] = ckText(ms, CK.cur, i) + ' +' + ckPts(ms, CK.cur, i); const good = ckPts(ms, CK.cur, i) >= 30; good ? sound.good() : sound.bad(); finishCk();
 }
 function finishCk() { if (CK.pulled.every(v => v !== null) && !CK.sent) { CK.sent = true; sendAct({ t: 'bres', ms: CK.pulled }); sendAct({ t: 'prog', n: 3 }); $('note').textContent = '✅ 다 꺼냈어요! 친구들을 기다려요…'; } else sendAct({ t: 'prog', n: CK.pulled.filter(v => v !== null).length }); }
 function loopCk() {
@@ -312,7 +312,7 @@ function loopCk() {
     if (el < 0) { c.fillStyle = '#fff'; c.fillText('⏳ 곧 들어가요!', x0 + 93, 112); continue; }
     if (CK.pulled[i] === null && p >= 1) { CK.pulled[i] = cur.cookMs; CK.label[i] = '탔어요! +0'; sound.bad(); finishCk(); ms = cur.cookMs; p = 1; }
     const out = CK.pulled[i] !== null, drop = Math.min(1, el / 350), y = out ? 62 : 140 - (1 - drop) * 90 + Math.sin(now / 130 + i) * 3;
-    drawChicken(c, x0 + 80, y, chickenColor(p, cur.c)); if (p >= 1) { c.font = '28px sans-serif'; c.fillText('💨', x0 + 70, y - 30 - (now / 20 % 20)); }
+    drawChicken(c, x0 + 80, y, chickenColor(p, cur.cs[i])); if (p >= 1) { c.font = '28px sans-serif'; c.fillText('💨', x0 + 70, y - 30 - (now / 20 % 20)); }
     if (out) { c.font = '21px MyFont'; c.fillStyle = CK.label[i].includes('완벽') ? '#2e9d5b' : '#c0392b'; c.fillText(CK.label[i], x0 + 93, 36); }
   }
   raf = requestAnimationFrame(loopCk);
