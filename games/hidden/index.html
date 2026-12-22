@@ -320,6 +320,7 @@ function finishGame() {
   const D = G.D, total = G.total, gid = GID(G.diff); G.phase = 'end'; sfx('win');
   show('end'); $('endTitle').textContent = `${D.em} ${D.label} 난이도 끝!`;
   const r = total > 0 ? Scores.add(gid, { name: prof.name, cfg: prof.cfg, score: total }) : { isBest: false, rank: 0, remote: null };
+  if (total > 0) Acct.reward('hidden', total);
   const useRemote = !!r.remote;
   $('endInfo').innerHTML = `<p style="font-size:22px;margin:4px 0">총점 <b>${total}</b>점</p><p style="margin:4px 0">${G.scores.map((s, i) => `라운드 ${i + 1}: ${s}점`).join(' · ')}</p>` +
     `<p style="margin:4px 0"><span id="rk">${useRemote ? '🌐 순위를 계산하는 중…' : `${r.isBest ? '🎉 내 최고 기록! ' : ''}${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}`}</span></p>`;
