@@ -342,7 +342,7 @@ function answer(i) {
   const bs = ov.querySelectorAll('.opt'); if (bs[i]) bs[i].classList.add(ok ? 'ok' : 'no'); if (bs[ans]) bs[ans].classList.add('ok');
   let msg = i < 0 ? '⏰ 시간 초과!' : ok ? '⭕ 정답! +100점' : '❌ 아쉬워요!';
   sfx(ok ? 'right' : 'wrong');
-  momSay(ok ? pick(['어머~ 똑똑하네!', '오~ 공부 좀 했구나?', '잘했어~ 우리 새끼!']) : pick(['공부 좀 해라~', '쯧쯧… 숙제 했니?', '엄마랑 복습하자~']), 0); momT = 6;
+  momSay(ok ? pick(['어머~ 똑똑하네!', '오~ 공부 좀 했구나?', '잘했어~ 우리 보물!']) : pick(['공부 좀 해라~', '쯧쯧… 숙제 했니?', '엄마랑 복습하자~']), 0); momT = 6;
   if (ok) {
     base += 100; right++; bonusT += TIME_BONUS; msg += ` · ⏱ +${TIME_BONUS}초`;
     if (right % 2 === 0 && lives < MAXLIVES) { lives++; msg += ' · ❤️ +1!'; setTimeout(() => sfx('life'), 600); }
