@@ -20,7 +20,7 @@ const Avatar = (() => {
   function load() {
     try {
       const p = JSON.parse(localStorage.getItem(KEY));
-      if (p && p.name) return { name: p.name, cfg: Object.assign(defaults(), p.cfg) };
+      if (p && p.name) return { name: p.name, cfg: Object.assign(defaults(), p.cfg), pinh: p.pinh || '' };
     } catch (e) {}
     return null;
   }
@@ -31,6 +31,7 @@ const Avatar = (() => {
     const P = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * s), Math.round(y + b * s), w * s, h * s); };
     const hc = COLORS.hair[c.hair], sk = COLORS.skin[c.skin], sh = COLORS.shirt[c.shirt],
           bt = COLORS.bottom[c.bottom], so = COLORS.shoe[c.shoe], girl = c.gender === 'girl';
+    if (c.cost && typeof Extras !== 'undefined') Extras.back(c.cost, P);
     // 다리 + 신발
     const lc = girl ? sk : bt;
     let l = [[5, 18, 2, 4], [9, 18, 2, 4]];
@@ -42,6 +43,7 @@ const Avatar = (() => {
     // 몸통, 팔
     P(4, 9, 8, 6, sh); P(3, 9, 1, 4, sh); P(12, 9, 1, 4, sh); P(3, 13, 1, 1, sk); P(12, 13, 1, 1, sk);
     P(5, 12, 6, 1, 'rgba(0,0,0,.12)');
+    if (c.cost && typeof Extras !== 'undefined') Extras.cost(c.cost, P, girl, sk, bt);
     // 얼굴
     P(4, 2, 8, 7, sk); P(6, 5, 1, 2, '#222'); P(9, 5, 1, 2, '#222');
     P(5, 7, 1, 1, '#ff9aa2'); P(10, 7, 1, 1, '#ff9aa2'); P(7, 8, 2, 1, '#d6616b');
@@ -54,6 +56,7 @@ const Avatar = (() => {
     if (c.acc === 1) { [4, 8].forEach(a => { P(a, 4, 4, 1, '#333'); P(a, 7, 4, 1, '#333'); P(a, 5, 1, 2, '#333'); P(a + 3, 5, 1, 2, '#333'); }); P(3, 5, 1, 1, '#333'); P(12, 5, 1, 1, '#333'); }
     if (c.acc === 2) { P(4, 0, 8, 2, '#ff4d4d'); P(3, 2, 10, 1, '#c0392b'); }
     if (c.acc === 3) { P(10, 1, 3, 3, '#ff7eb6'); P(9, 2, 1, 1, '#ff7eb6'); P(11, 2, 1, 1, '#fff'); }
+    if (c.hat && typeof Extras !== 'undefined') Extras.hat(c.hat, P);
   }
   return { COLORS, defaults, load, save, draw };
 })();
@@ -112,15 +115,15 @@ const Scores = (() => {
     const rows = list.length ? list.map((e, i) => {
       const d = new Date(e.date || 0), me = e.name === myName;
       return `<div style="display:flex;align-items:center;gap:8px;margin:3px auto;padding:1px 10px;max-width:340px;color:#5a3320;border:3px solid #5a3320;border-radius:10px;background:${me ? '#fff3b0' : '#fff'}">` +
-        `<b style="width:2.3em;text-align:center">${['🥇', '🥈', '🥉'][i] || (i + 1)}</b><canvas data-i="${i}" width="32" height="52" style="width:32px;height:52px;flex:none;background:#bde7ff;border-radius:6px;image-rendering:pixelated"></canvas>` +
-        `<span style="flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span><b style="white-space:nowrap">${e.score}점</b><small style="opacity:.6;white-space:nowrap">${d.getMonth() + 1}/${d.getDate()}</small>` +
+        `<b style="width:2.3em;text-align:center">${['🥇', '🥈', '🥉'][i] || (i + 1)}</b><canvas data-i="${i}" width="56" height="56" style="width:56px;height:56px;flex:none;background:#bde7ff;border-radius:6px;image-rendering:pixelated"></canvas>` +
+        `<span style="flex:1;min-width:0;text-align:left;overflow:hidden"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${e.cfg && e.cfg.title && typeof Titles !== 'undefined' ? Titles.html(e.cfg.title) : ''}</span><b style="white-space:nowrap">${e.score}점</b><small style="opacity:.6;white-space:nowrap">${d.getMonth() + 1}/${d.getDate()}</small>` +
         (tools ? `<button data-del="${i}" style="border:2px solid #5a3320;border-radius:8px;background:#ffd5d5;cursor:pointer;font-family:MyFont,sans-serif">✕</button>` : '') + `</div>`;
     }).join('') : '<p style="color:#5a3320">아직 기록이 없어요.<br>첫 번째 주인공이 되어 봐요! 🌟</p>';
     const foot = tools
       ? '<div style="margin-top:8px"><button data-wipe style="border:3px solid #5a3320;border-radius:10px;background:#ffb4b4;cursor:pointer;font-family:MyFont,sans-serif;padding:2px 10px">🗑 이 게임 기록 모두 지우기</button> <button data-tx style="border:3px solid #5a3320;border-radius:10px;background:#fff;cursor:pointer;font-family:MyFont,sans-serif;padding:2px 10px">관리 끝내기</button></div>'
       : '<div style="margin-top:6px"><button data-tl style="border:0;background:none;cursor:pointer;font-family:MyFont,sans-serif;color:#5a3320;opacity:.55;font-size:13px">🔒 선생님</button></div>';
     el.style.fontFamily = "var(--body,'MyFont',sans-serif)"; el.innerHTML = head + rows + foot;
-    el.querySelectorAll('canvas').forEach(cv => { const e = list[cv.dataset.i]; Avatar.draw(cv.getContext('2d'), Object.assign(Avatar.defaults(), e.cfg), 0, 2, 2, 0); });
+    el.querySelectorAll('canvas').forEach(cv => { const e = list[cv.dataset.i], x = cv.getContext('2d'); x.imageSmoothingEnabled = false; Avatar.draw(x, Object.assign(Avatar.defaults(), e.cfg), 0, 8, 2, 0); if (e.cfg && e.cfg.pet && typeof Pets !== 'undefined') Pets.draw(x, e.cfg.pet, 30, 32, 2, 0); });
     el.onclick = async ev => {
       const t = ev.target; if (!t.closest) return; const b = t.closest('button'); if (!b) return;
       try {
@@ -139,4 +142,256 @@ const Scores = (() => {
       .catch(() => { if (el._tk === tok) paint(el, g, myName, n, all(g), false, true); });
   }
   return { add, top, best, clear, render, shared };
+})();
+
+// =====================================================================
+//  마이룸 · 상점용 공용 부품: 모자 / 의상 / 펫 / 칭호 / 상점 목록
+// =====================================================================
+// ---- 모자·의상 (Avatar.draw 가 불러요). P(칸x, 칸y, 가로칸, 세로칸, 색) ----
+const Extras = (() => {
+  const HAT = {
+    chef: P => { P(4, -2, 8, 1, '#fff'); P(3, -1, 10, 2, '#fff'); P(4, 1, 8, 1, '#d9d9d9'); P(6, -1, 1, 1, '#eee'); P(9, -1, 1, 1, '#eee'); },
+    crown: P => { P(4, 0, 8, 2, '#ffd23f'); P(4, -1, 1, 1, '#ffd23f'); P(7, -1, 2, 1, '#ffd23f'); P(11, -1, 1, 1, '#ffd23f'); P(6, 1, 1, 1, '#e63946'); P(9, 1, 1, 1, '#3b82f6'); P(7, 0, 2, 1, '#fff2a8'); },
+    party: P => { P(7, -2, 2, 1, '#ff7eb6'); P(6, -1, 4, 1, '#ffd23f'); P(5, 0, 6, 1, '#ff7eb6'); P(4, 1, 8, 1, '#4d96ff'); P(7, -3, 2, 1, '#fff'); },
+    wizard: P => { P(7, -2, 2, 1, '#6a3fb5'); P(6, -1, 4, 1, '#6a3fb5'); P(5, 0, 6, 1, '#6a3fb5'); P(2, 1, 12, 1, '#4a2a8a'); P(8, -1, 1, 1, '#ffd23f'); P(6, 0, 1, 1, '#ffd23f'); },
+    cat: P => { P(4, 1, 8, 1, '#444'); P(4, -1, 2, 2, '#f4a259'); P(10, -1, 2, 2, '#f4a259'); P(5, 0, 1, 1, '#ff9aa2'); P(10, 0, 1, 1, '#ff9aa2'); },
+    bunny: P => { P(5, -2, 2, 3, '#fff'); P(9, -2, 2, 3, '#fff'); P(5, -1, 1, 2, '#ffb3c7'); P(10, -1, 1, 2, '#ffb3c7'); P(4, 1, 8, 1, '#f1f1f1'); },
+    halo: P => { P(5, -2, 6, 1, '#ffe66d'); P(4, -1, 1, 1, '#ffe66d'); P(11, -1, 1, 1, '#ffe66d'); P(5, 0, 6, 1, '#ffe66d'); },
+    flower: P => { P(4, 1, 8, 1, '#5fcf5a'); P(5, 0, 1, 1, '#ff7eb6'); P(7, 0, 1, 1, '#fff'); P(9, 0, 1, 1, '#ffd23f'); P(11, 0, 1, 1, '#ff7eb6'); P(8, 0, 1, 1, '#c77dff'); },
+    phones: P => { P(4, 0, 8, 1, '#333'); P(3, 1, 1, 4, '#333'); P(12, 1, 1, 4, '#333'); P(2, 4, 2, 3, '#e63946'); P(12, 4, 2, 3, '#e63946'); }
+  };
+  const BACK = {
+    hero: P => { P(2, 9, 12, 10, '#e63946'); P(3, 19, 10, 1, '#b02a37'); },
+    dino: P => { P(12, 15, 3, 3, '#6bcb77'); P(14, 17, 2, 1, '#6bcb77'); },
+    wizard: P => { P(2, 9, 12, 11, '#4a2a8a'); }
+  };
+  const bottomOf = (P, girl, col) => { if (girl) { P(3, 15, 10, 3, col); P(2, 17, 12, 1, col); } else P(4, 15, 8, 3, col); };
+  const COST = {
+    chefcoat: (P, g) => { P(4, 9, 8, 6, '#fff'); P(3, 9, 1, 4, '#fff'); P(12, 9, 1, 4, '#fff'); P(6, 9, 4, 1, '#e63946'); P(7, 11, 1, 1, '#999'); P(7, 13, 1, 1, '#999'); P(8, 11, 1, 1, '#999'); },
+    pajama: (P, g) => { P(4, 9, 8, 6, '#8ecae6'); P(3, 9, 1, 4, '#8ecae6'); P(12, 9, 1, 4, '#8ecae6'); P(6, 10, 1, 1, '#ffd23f'); P(9, 12, 1, 1, '#ffd23f'); P(5, 13, 1, 1, '#fff'); P(10, 10, 1, 1, '#fff'); bottomOf(P, g, '#6ba8d0'); },
+    hanbok: (P, g) => { P(4, 9, 8, 4, '#ff8fab'); P(3, 9, 1, 4, '#ff8fab'); P(12, 9, 1, 4, '#ff8fab'); P(6, 9, 4, 1, '#fff'); P(7, 11, 2, 2, '#c9184a'); P(2, 13, 12, 5, '#4cc9f0'); P(2, 17, 12, 1, '#3aa8cf'); P(5, 13, 1, 4, '#7fdcf5'); P(10, 13, 1, 4, '#7fdcf5'); },
+    dino: (P, g) => { P(4, 9, 8, 6, '#6bcb77'); P(3, 9, 1, 4, '#6bcb77'); P(12, 9, 1, 4, '#6bcb77'); P(6, 10, 4, 4, '#d6f5c9'); P(7, 8, 2, 1, '#2e9d5b'); P(5, 8, 1, 1, '#2e9d5b'); P(10, 8, 1, 1, '#2e9d5b'); bottomOf(P, g, '#4fb560'); },
+    hero: (P, g) => { P(4, 9, 8, 6, '#2b59c3'); P(3, 9, 1, 4, '#2b59c3'); P(12, 9, 1, 4, '#2b59c3'); P(7, 11, 2, 2, '#ffd23f'); P(4, 14, 8, 1, '#ffd23f'); bottomOf(P, g, '#e63946'); },
+    chicken: (P, g) => { P(4, 9, 8, 6, '#ffb703'); P(3, 9, 1, 4, '#f48c06'); P(12, 9, 1, 4, '#f48c06'); P(3, 13, 1, 1, '#f48c06'); P(12, 13, 1, 1, '#f48c06'); P(6, 11, 4, 3, '#ffe066'); P(7, 10, 2, 1, '#e63946'); bottomOf(P, g, '#f48c06'); },
+    wizard: (P, g) => { P(4, 9, 8, 6, '#6a3fb5'); P(3, 9, 1, 4, '#6a3fb5'); P(12, 9, 1, 4, '#6a3fb5'); P(3, 15, 10, 5, '#6a3fb5'); P(6, 11, 1, 1, '#ffd23f'); P(9, 17, 1, 1, '#ffd23f'); P(5, 18, 1, 1, '#ffd23f'); P(7, 14, 2, 1, '#ffd23f'); },
+    jersey: (P, g) => { P(4, 9, 8, 6, '#e63946'); P(3, 9, 1, 4, '#e63946'); P(12, 9, 1, 4, '#e63946'); P(7, 10, 2, 4, '#fff'); P(4, 9, 1, 6, '#fff'); P(11, 9, 1, 6, '#fff'); bottomOf(P, g, '#fff'); P(4, 17, 8, 1, '#e63946'); },
+    uniform: (P, g) => { P(4, 9, 8, 6, '#274c77'); P(3, 9, 1, 4, '#274c77'); P(12, 9, 1, 4, '#274c77'); P(6, 9, 4, 1, '#fff'); P(7, 10, 1, 3, '#e63946'); bottomOf(P, g, g ? '#3a6ea5' : '#274c77'); },
+    astro: (P, g) => { P(4, 9, 8, 6, '#e9ecef'); P(3, 9, 1, 4, '#e9ecef'); P(12, 9, 1, 4, '#e9ecef'); P(4, 12, 8, 1, '#ff7a2f'); P(5, 10, 2, 1, '#3b82f6'); P(9, 10, 2, 1, '#e63946'); bottomOf(P, g, '#e9ecef'); P(4, 17, 8, 1, '#ff7a2f'); }
+  };
+  return {
+    hat: (id, P) => { if (HAT[id]) HAT[id](P); },
+    cost: (id, P, g, sk, bt) => { if (COST[id]) COST[id](P, g, sk, bt); },
+    back: (id, P) => { if (BACK[id]) BACK[id](P); }
+  };
+})();
+
+// ---- 펫 (12x12 도트) : . = 투명 / K = 윤곽·눈 ----
+const Pets = (() => {
+  const S = (pal, rows) => ({ pal, rows });
+  const SP = {
+    cat: S({ K: '#2b1b12', O: '#f4a259', D: '#d9822b', P: '#ff9aa2', W: '#fff' }, [
+      '..K......K..', '.KOK....KOK.', '.KOOKKKKOOK.', '.KOOODDOOOK.', '.KOKOOOOKOK.', '.KOOOPPOOOK.', '.KWOOKKOOWK.', '..KOOOOOOK..', '..KOOOOOOKK.', '.KOOOOOOOOKO', '.KOOOOOOOOKO', '..KKKKKKKK..']),
+    dog: S({ K: '#2b1b12', C: '#f1d3a5', B: '#8b5a2b', P: '#ff7a8a', W: '#fff' }, [
+      '...KKKKKK...', '..KCCCCCCK..', '.KCCCCCCCCK.', 'KBKCCCCCCKBK', 'KBKCKCCKCKBK', 'KBKCCCCCCKBK', '.KBCCKKCCBK.', '..KCCCPPCK..', '..KCCCPPCK..', '.KCCWWWWCCK.', '.KCCWWWWCCK.', '..KKK..KKK..']),
+    squirrel: S({ K: '#2b1b12', S: '#b9733a', C: '#f6e0b5', T: '#d18b4a', W: '#fff' }, [
+      '..K..K..KKK.', '.KSKKSK.KTTK', '.KSSSSSKKTTK', '.KSKSSKSKTTK', '.KSSKKSSKTTK', '..KSSSSKKTTK', '..KSCCSKKTTK', '.KSSCCSSKTTK', '.KSSCCSSKTTK', '.KSSSSSSKTK.', '..KSSSSSKK..', '...KK..KK...']),
+    chick: S({ K: '#2b1b12', Y: '#ffe066', O: '#ff9f1c', R: '#e63946' }, [
+      '.....RR.....', '....KRRK....', '...KYYYYK...', '..KYYYYYYK..', '.KYYKYYKYYK.', '.KYYYOOYYYK.', '.KYYYYYYYYK.', 'KKYYYYYYYYKK', 'KYYYYYYYYYYK', '.KYYYYYYYYK.', '..KKYYYYKK..', '..OO....OO..']),
+    drum: S({ K: '#2b1b12', M: '#e8892b', H: '#f7b955', W: '#fff4dc', P: '#ff9aa2' }, [
+      '...KKKKKK...', '..KMMMMMMK..', '.KMHHMMMMMK.', '.KMHMMMMMMK.', '.KMMKMMKMMK.', '.KPMMMMMMPK.', '.KMMMKKMMMK.', '..KMMMMMMK..', '...KKMMKK...', '....KWWK....', '....KWWK....', '...KWKKWK...']),
+    butter: [S({ K: '#2b1b12', P: '#ff7eb6', Q: '#ffd0e6' }, [
+      '..K......K..', '.KPK....KPK.', 'KPPPK..KPPPK', 'KPPQPKKPQPPK', 'KPQQPKKPQQPK', 'KPPPPKKPPPPK', '.KPPPKKPPPK.', '..KPPKKPPK..', '.KPPPKKPPPK.', '.KPQPKKPQPK.', '..KKK..KKK..', '............']),
+      S({ K: '#2b1b12', P: '#ff7eb6', Q: '#ffd0e6' }, [
+        '....K..K....', '...KPKKPK...', '..KPPKKPPK..', '..KPQKKQPK..', '..KPPKKPPK..', '..KPPKKPPK..', '...KPKKPK...', '...KPKKPK...', '..KPPKKPPK..', '..KPQKKQPK..', '...KK..KK...', '............'])],
+    heart: S({ K: '#2b1b12', R: '#ff4d6d', L: '#ff8fa3', P: '#ffc2d1' }, [
+      '..KKK..KKK..', '.KRRRKKRRRK.', 'KRLLRRRRRRRK', 'KRLRRRRRRRRK', 'KRRRKRRKRRRK', 'KRRRRRRRRRRK', 'KRPRRKKRRPRK', '.KRRRRRRRRK.', '..KRRRRRRK..', '...KRRRRK...', '....KRRK....', '.....KK.....']),
+    bunny: S({ K: '#2b1b12', W: '#fff', P: '#ffb3c7' }, [
+      '..KK....KK..', '.KWPK..KPWK.', '.KWPK..KPWK.', '.KWWKKKKWWK.', '..KWWWWWWK..', '.KWWKWWKWWK.', '.KWWWPPWWWK.', '.KWWWKKWWWK.', '..KWWWWWWK..', '..KWWWWWWKK.', '..KWWWWWWKK.', '...KK..KK...']),
+    bear: S({ K: '#2b1b12', B: '#a9713d', C: '#f3dcb8', P: '#ff9aa2' }, [
+      '.KK......KK.', 'KBBKKKKKKBBK', 'KBBBBBBBBBBK', '.KBBBBBBBBK.', '.KBKBBBBKBK.', '.KBBCCCCBBK.', '.KBBCKKCBBK.', '..KBBCCBBK..', '..KBBBBBBK..', '.KBBBBBBBBK.', '.KBBBPPBBBK.', '..KKK..KKK..']),
+    peng: S({ K: '#2b1b12', N: '#2f3e56', W: '#fff', O: '#ff9f1c' }, [
+      '...KKKKKK...', '..KNNNNNNK..', '.KNNNNNNNNK.', '.KNWWNNWWNK.', '.KNWKWWKWNK.', '.KNNWOOWNNK.', '.KNNWWWWNNK.', 'KNKNWWWWNKNK', 'KNKNWWWWNKNK', '.KKNWWWWNKK.', '..KNNNNNNK..', '..OOO..OOO..']),
+    ham: S({ K: '#2b1b12', C: '#f7e1bf', O: '#e8a24b', P: '#ff9aa2' }, [
+      '..KK....KK..', '.KPPK..KPPK.', '.KOOKKKKOOK.', 'KOOOOOOOOOOK', 'KOOCCOOCCOOK', 'KOCKCCCCKCOK', 'KOCCCKKCCCOK', 'KPCCCCCCCCPK', '.KCCCCCCCCK.', '.KCCCCCCCCK.', '..KCCCCCCK..', '...KK..KK...']),
+    duck: S({ K: '#2b1b12', Y: '#ffe066', O: '#ff9f1c', W: '#fff7c9' }, [
+      '....KKKK....', '...KYYYYK...', '..KYYYYYYK..', '..KYKYYKYK..', '..KYYYYYYK..', '..KYOOOOYK..', '...KOOOOK...', '.KKYYYYYYKK.', 'KYYWWYYYYYYK', 'KYYYWYYYYYYK', '.KKYYYYYYKK.', '..OO....OO..']),
+    // ---- 한정판 (뽑기·선생님 선물) ----
+    gold: S({ K: '#5a3b00', Y: '#ffd23f', L: '#fff2a8', O: '#ff9f1c', R: '#e63946', S: '#fff' }, [
+      'S....RR....S', '....KRRK....', '..SKYYYYKS..', '..KYLLYYYK..', '.KYYKYYKYYK.', '.KYYYOOYYYK.', 'SKYYYYYYYYKS', 'KKYLYYYYYYKK', 'KYYYYYYYYYYK', '.KYYYYYYYYK.', '..KKYYYYKK..', '..OO....OO..']),
+    unicorn: S({ K: '#2b1b12', W: '#fff', Y: '#ffd23f', P: '#ff7eb6', B: '#7ad7f0', V: '#c77dff', G: '#9be28f' }, [
+      '.....Y......', '....KYK.....', '..KKWYWKK...', '.KWWWWWWWK..', 'KPWKWWKWWWK.', 'KPWWWWWWWWK.', 'KBWWWPPWWWK.', 'KBWWWWWWWK..', '.KVWWWWWWK..', '.KGWWWWWWK..', '..KWWKKWWK..', '..KK....KK..']),
+    dragon: S({ K: '#1f2d1f', G: '#6bcb77', D: '#3f9d52', Y: '#ffe066', R: '#ff6b6b', W: '#fff' }, [
+      '.KY......YK.', '.KGK....KGK.', '.KGGKKKKGGK.', 'KGGGGGGGGGGK', 'KGWKGGGGWKGK', 'KGGGGGGGGGGK', 'KGGGRRRRGGGK', '.KGGGGGGGGK.', 'KDKGYYYYGKDK', 'KDDKYYYYKDDK', '.KDDKGGKDDK.', '..KK....KK..']),
+    star: S({ K: '#7a5a00', Y: '#ffe066', L: '#fff7c2', P: '#ff9aa2' }, [
+      '.....KK.....', '....KYYK....', '....KYYK....', 'KKKKKYYKKKKK', 'KYYYYYYYYYYK', '.KYYKYYKYYK.', '..KYYYYYYK..', '..KYPYYPYK..', '..KYYKKYYK..', '.KYYYKKYYYK.', '.KYYK..KYYK.', '..KK....KK..'])
+  };
+  for (const k in SP) [].concat(SP[k]).forEach(sp => sp.rows.forEach((r, i) => { if (r.length !== 12) console.warn('pet row len', k, i, r.length); }));
+  function draw(ctx, id, x, y, s, t) {
+    let sp = SP[id]; if (!sp) return; if (Array.isArray(sp)) sp = sp[((t || 0) * 4 | 0) % 2];
+    const bob = Math.round(Math.abs(Math.sin((t || 0) * 5)) * s * .6);
+    sp.rows.forEach((row, j) => { for (let i = 0; i < 12; i++) { const ch = row[i]; if (ch === '.') continue; ctx.fillStyle = sp.pal[ch] || '#000'; ctx.fillRect(Math.round(x + i * s), Math.round(y + j * s - bob), s, s); } });
+  }
+  return { draw, ids: Object.keys(SP) };
+})();
+
+// ---- 칭호 ----
+const Titles = (() => {
+  const RC = { N: ['#5a3320', '#fff4dc'], R: ['#1c5fd1', '#dbeaff'], SR: ['#7b2ff7', '#efe0ff'], L: ['#b8860b', '#fff1b8'] };
+  const get = id => { return typeof Shop !== 'undefined' ? Shop.find(id, 'title') || null : null; };
+  const html = id => { const t = get(id); if (!t) return ''; const c = RC[t.rare] || RC.N; return `<span class="ttl" style="display:inline-block;background:${c[1]};color:${c[0]};border:2px solid ${c[0]};border-radius:10px;padding:0 7px;font-size:.8em;line-height:1.35;white-space:nowrap">${t.name}</span>`; };
+  const color = id => { const t = get(id); return t ? (RC[t.rare] || RC.N)[0] : '#5a3320'; };
+  return { get, html, color, RC };
+})();
+
+// ---- 상점 목록 : cat = pet / title / hat / cost / wall / floor / decoW / decoL / decoR ----
+// price = 코인 값, price null = 상점엔 없고 뽑기나 선생님 선물로만 얻어요 (limited)
+const Shop = (() => {
+  const L = [];
+  const add = (cat, id, name, price, rare = 'N', extra = {}) => L.push(Object.assign({ cat, id, name, price, rare }, extra));
+  // 펫
+  [['cat', '고양이', 60], ['dog', '강아지', 60], ['squirrel', '다람쥐', 70], ['chick', '병아리', 50], ['drum', '치킨 마스코트', 90, 'R'], ['butter', '나비', 80, 'R'], ['heart', '하트', 70, 'R'], ['bunny', '토끼', 70], ['bear', '곰돌이', 70], ['peng', '펭귄', 90, 'R'], ['ham', '햄스터', 60], ['duck', '오리', 50]]
+    .forEach(([id, n, p, r]) => add('pet', id, n, p, r || 'N'));
+  add('pet', 'gold', '황금 병아리', null, 'L', { limited: true }); add('pet', 'unicorn', '유니콘', null, 'SR', { limited: true });
+  add('pet', 'dragon', '아기 용', null, 'SR', { limited: true }); add('pet', 'star', '별님', null, 'SR', { limited: true });
+  // 모자
+  [['chef', '요리사 모자', 40], ['crown', '왕관', 120, 'SR'], ['party', '생일 고깔', 40], ['wizard', '마법사 모자', 80, 'R'], ['cat', '고양이 머리띠', 60], ['bunny', '토끼 귀', 60], ['halo', '천사 링', 90, 'R'], ['flower', '꽃 화관', 50], ['phones', '헤드폰', 70]]
+    .forEach(([id, n, p, r]) => add('hat', id, n, p, r || 'N'));
+  // 의상
+  [['chefcoat', '요리사복', 100], ['pajama', '잠옷', 80], ['hanbok', '한복', 120, 'R'], ['dino', '공룡 옷', 120, 'R'], ['hero', '히어로 망토', 150, 'SR'], ['chicken', '치킨 의상', 130, 'R'], ['wizard', '마법사 로브', 140, 'R'], ['jersey', '농구 유니폼', 100], ['uniform', '교복', 90], ['astro', '우주복', 160, 'SR']]
+    .forEach(([id, n, p, r]) => add('cost', id, n, p, r || 'N'));
+  // 칭호
+  [['t_attend', '오늘도 출석!', 20], ['t_hungry', '치킨 먹고 싶다', 30], ['t_runner', '달리기 요정', 50], ['t_detect', '숨은그림 탐정', 50], ['t_cook', '요리 천재', 50], ['t_main', '내가 주인공', 60, 'R'], ['t_mom', '엄마 잔소리 회피 달인', 70, 'R'],
+    ['t_speed', '순발력 대장', 80, 'R'], ['t_ace', '양념반 에이스', 90, 'R'], ['t_king', '게임 절대 강자', 150, 'SR'], ['t_legend', '전설의 치킨왕', 200, 'SR']]
+    .forEach(([id, n, p, r]) => add('title', id, n, p, r || 'N'));
+  add('title', 't_treasure', '선생님의 보물 1호', null, 'L', { limited: true, tag: '한정판' }); add('title', 't_mvp', '우리 반 MVP', null, 'L', { limited: true, tag: '한정판' });
+  add('title', 't_golden', '황금 젓가락', null, 'SR', { limited: true });
+  // 방
+  [['w_blue', '하늘색 물방울 벽지', 40], ['w_pink', '분홍 하트 벽지', 40], ['w_green', '초록 줄무늬 벽지', 40], ['w_night', '별밤 벽지', 80, 'R']].forEach(([id, n, p, r]) => add('wall', id, n, p, r || 'N'));
+  [['f_check', '체크 타일 바닥', 40], ['f_grass', '잔디 바닥', 50], ['f_rug', '분홍 카펫', 60]].forEach(([id, n, p, r]) => add('floor', id, n, p, r || 'N'));
+  [['dw_window', '창문', 50], ['dw_clock', '벽시계', 40], ['dw_frame', '액자', 40], ['dw_mobile', '별 모빌', 60], ['dw_poster', '치킨 포스터', 70, 'R']].forEach(([id, n, p, r]) => add('decoW', id, n, p, r || 'N'));
+  add('decoW', 'dw_neon', '네온 사인', null, 'SR', { limited: true });
+  [['dl_bed', '침대', 120], ['dl_shelf', '책장', 100], ['dl_plant', '화분', 50], ['dl_tv', '게임기 TV', 150, 'R']].forEach(([id, n, p, r]) => add('decoL', id, n, p, r || 'N'));
+  [['dr_desk', '책상과 컴퓨터', 120], ['dr_vend', '치킨 자판기', 160, 'R'], ['dr_piano', '피아노', 180, 'R'], ['dr_tank', '어항', 90]].forEach(([id, n, p, r]) => add('decoR', id, n, p, r || 'N'));
+  const CATS = [['pet', '🐾 펫'], ['hat', '👑 모자'], ['cost', '👕 의상'], ['title', '🏷 칭호'], ['wall', '🧱 벽지'], ['floor', '🟫 바닥'], ['decoW', '🖼 벽 장식'], ['decoL', '🛏 왼쪽 가구'], ['decoR', '🖥 오른쪽 가구']];
+  const find = (id, cat) => L.find(x => x.id === id && (!cat || x.cat === cat)), list = cat => L.filter(x => x.cat === cat);
+  Object.assign(find, { all: L, CATS, list, find, byCat: cat => list(cat) });
+  return find;
+})();
+
+// =====================================================================
+//  계정 · 코인 (이름 + 숫자 4자리 비밀번호)
+//  Firebase 방식이면 players/<이름> 에 저장돼서 어느 기기에서든 이어져요. 아니면 이 기기에만 저장돼요.
+// =====================================================================
+const Acct = (() => {
+  const LK = 'ybg_acct';
+  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 } };
+  const DEF_DAILY = 200;
+  const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
+  const nameKey = n => encodeURIComponent(String(n)).replace(/\./g, '%2E');
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const withTO = (p, ms = 9000) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
+  const ownKey = (cat, id) => cat + ':' + id;
+  const ROOM_CATS = ['wall', 'floor', 'decoW', 'decoL', 'decoR'], CFG_CATS = { pet: 'pet', title: 'title', hat: 'hat', cost: 'cost' };
+  let cache = null, rulesP = null;
+  try { cache = JSON.parse(localStorage.getItem(LK)); } catch (e) { cache = null; }
+  const saveCache = () => { try { localStorage.setItem(LK, JSON.stringify(cache)); } catch (e) {} };
+  async function hash(name, pin) {
+    const t = 'ybg|' + name + '|' + pin;
+    try { if (crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } } catch (e) {}
+    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return 'x' + (h >>> 0).toString(16);
+  }
+  const dbRef = async path => (await withTO(Net.db(), 10000)).ref(path);
+  function tx(ref, fn) { // 여러 기기가 동시에 써도 안전하게 고쳐 쓰기. 돌려주는 값 = 마지막에 반영된 새 값 (취소되면 null)
+    return withTO(new Promise((ok, ng) => { let out = null; ref.transaction(cur => { out = fn(cur); return out === null ? undefined : out; }, (err, c) => err ? ng(err) : ok(c ? out : null), false); }));
+  }
+  const me = () => cache && cache.name ? cache : null;
+  const profile = () => Avatar.load();
+  function setProfile(name, cfg, pinh) { Avatar.save({ name, cfg, pinh }); }
+  function toast(html, ms = 3600) {
+    try {
+      let t = document.getElementById('ybg-toast');
+      if (!t) { t = document.createElement('div'); t.id = 'ybg-toast'; t.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:#fff4dc;color:#5a3320;border:4px solid #5a3320;border-radius:14px;box-shadow:0 5px 0 #5a3320;padding:8px 16px;font:20px 'MyFont',sans-serif;text-align:center;max-width:92vw;transition:opacity .4s;pointer-events:none"; document.body.appendChild(t); }
+      t.innerHTML = html; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = 0; }, ms);
+    } catch (e) {}
+  }
+  function loadRules() {
+    if (rulesP) return rulesP;
+    rulesP = (async () => { const def = { rules: DEF_RULES, daily: DEF_DAILY }; if (!remote()) return def;
+      try { const snap = await withTO((await dbRef('config/coin')).once('value'), 6000), v = snap.val() || {}; return { rules: Object.assign({}, DEF_RULES, v.rules || {}), daily: +v.daily > 0 ? +v.daily : DEF_DAILY }; } catch (e) { return def; } })();
+    return rulesP;
+  }
+  // 이름 + 비밀번호로 들어가기(없으면 새로 만들기). cfg = 새 계정이면 쓸 캐릭터 모양
+  async function enter(name, pin, cfg) {
+    name = String(name || '').trim(); pin = String(pin || '');
+    if (!name) return { ok: false, err: '이름을 적어주세요!' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, err: '비밀번호는 숫자 4자리예요!' };
+    const pinh = await hash(name, pin);
+    if (remote()) {
+      let ref, snap; try { ref = await dbRef('players/' + nameKey(name)); snap = await withTO(ref.once('value')); } catch (e) { return { ok: false, err: '서버에 연결하지 못했어요. 인터넷을 확인해요.' }; }
+      const rec = snap.val();
+      if (!rec) { const n = { name, pinh, coins: 0, owned: {}, room: {}, cfg: cfg || Avatar.defaults(), day: '', dayCoins: 0, created: Date.now() };
+        try { await withTO(ref.set(n)); } catch (e) { return { ok: false, err: '저장하지 못했어요. 선생님께 알려주세요. (Firebase 규칙 확인)' }; }
+        cache = { name, pinh, coins: 0, owned: {}, room: {}, day: '', dayCoins: 0 }; saveCache(); setProfile(name, n.cfg, pinh); return { ok: true, isNew: true, cfg: n.cfg }; }
+      if (rec.pinh && rec.pinh !== pinh) return { ok: false, err: '비밀번호가 달라요. 다시 확인해요!' };
+      if (!rec.pinh) { try { await withTO(ref.update({ pinh })); } catch (e) {} }
+      const c = Object.assign(Avatar.defaults(), rec.cfg || cfg || {});
+      cache = { name, pinh, coins: rec.coins || 0, owned: rec.owned || {}, room: rec.room || {}, day: rec.day || '', dayCoins: rec.dayCoins || 0 }; saveCache(); setProfile(name, c, pinh);
+      return { ok: true, isNew: false, cfg: c };
+    }
+    // 이 기기에만 저장하는 방식
+    if (cache && cache.name === name) { if (cache.pinh !== pinh) return { ok: false, err: '비밀번호가 달라요. 다시 확인해요!' }; const p = profile(); const c = Object.assign(Avatar.defaults(), (p && p.name === name ? p.cfg : cfg) || {}); setProfile(name, c, pinh); return { ok: true, isNew: false, cfg: c }; }
+    cache = { name, pinh, coins: 0, owned: {}, room: {}, day: '', dayCoins: 0 }; saveCache(); setProfile(name, cfg || Avatar.defaults(), pinh); return { ok: true, isNew: true, cfg: cfg || Avatar.defaults() };
+  }
+  // 서버에서 최신 코인·보관함을 받아와요 (없어졌으면 gone)
+  async function refresh() {
+    if (!me()) return null; if (!remote()) return cache;
+    try { const ref = await dbRef('players/' + nameKey(cache.name)), rec = (await withTO(ref.once('value'))).val();
+      if (!rec) return { gone: true };
+      cache = { name: cache.name, pinh: cache.pinh, coins: rec.coins || 0, owned: rec.owned || {}, room: rec.room || {}, day: rec.day || '', dayCoins: rec.dayCoins || 0 }; saveCache();
+      if (rec.cfg) { const p = profile(); if (p && p.name === cache.name) setProfile(p.name, Object.assign(Avatar.defaults(), rec.cfg), cache.pinh); }
+      return cache; } catch (e) { return cache; }
+  }
+  // 게임이 끝났을 때 코인 받기. 점수에 비례, 한 판 최대·하루 최대 있음
+  async function award(gid, score) {
+    if (!me()) return null; const R = await loadRules(), rule = R.rules[gid] || { div: 10, max: 30 };
+    const want = score > 0 ? Math.max(1, Math.min(rule.max, Math.floor(score / rule.div))) : 0; if (!want) return { got: 0, want: 0, total: cache.coins, daily: R.daily, dayCoins: cache.dayCoins };
+    let got = 0; const step = rec => { const r = Object.assign({}, rec), t = today(); if (r.day !== t) { r.day = t; r.dayCoins = 0; } const room = Math.max(0, R.daily - (r.dayCoins || 0)); got = Math.min(want, room); r.coins = (r.coins || 0) + got; r.dayCoins = (r.dayCoins || 0) + got; return r; };
+    let r;
+    if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); const out = await tx(ref, cur => cur ? step(cur) : null); if (!out) return null; r = out; } catch (e) { return null; } }
+    else r = step(cache);
+    cache = { name: cache.name, pinh: cache.pinh, coins: r.coins, owned: r.owned || cache.owned || {}, room: r.room || cache.room || {}, day: r.day, dayCoins: r.dayCoins }; saveCache();
+    return { got, want, total: cache.coins, daily: R.daily, dayCoins: cache.dayCoins };
+  }
+  async function reward(gid, score, el) { // 끝 화면에서: 코인 알림 + (el 이 있으면) 그 자리에 글씨 쓰기
+    const r = await award(gid, score); if (!r) return null;
+    const txt = r.got > 0 ? `🪙 코인 +${r.got}!${r.got < r.want ? ' (오늘 한도에 가까워요)' : ''} · 내 코인 ${r.total}` : (r.want > 0 ? `🪙 오늘 얻을 수 있는 코인을 다 모았어요! (${r.dayCoins}/${r.daily})` : '');
+    if (txt) { toast(txt, 5000); if (el) el.textContent = txt; } return r;
+  }
+  const owns = (cat, id) => !!(cache && cache.owned && cache.owned[ownKey(cat, id)]);
+  async function buy(cat, id) {
+    const it = Shop.find(id, cat); if (!me() || !it || it.price == null) return { ok: false, err: '살 수 없는 물건이에요.' };
+    const key = ownKey(cat, id); if (owns(cat, id)) return { ok: false, err: '이미 가지고 있어요!' };
+    const step = rec => { if (!rec) return null; if (rec.owned && rec.owned[key]) return null; if ((rec.coins || 0) < it.price) return null; const r = Object.assign({}, rec); r.coins = rec.coins - it.price; r.owned = Object.assign({}, rec.owned || {}); r.owned[key] = 1; return r; };
+    let r;
+    if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); r = await tx(ref, step); } catch (e) { return { ok: false, err: '서버에 연결하지 못했어요.' }; } if (!r) { await refresh(); return { ok: false, err: cache.coins < it.price ? '코인이 모자라요!' : '이미 가지고 있어요!' }; } }
+    else { r = step(cache); if (!r) return { ok: false, err: '코인이 모자라요!' }; }
+    cache = Object.assign({}, cache, { coins: r.coins, owned: r.owned }); saveCache(); return { ok: true, coins: cache.coins };
+  }
+  // 입기/쓰기/꾸미기. id 가 null 이면 벗기
+  async function equip(cat, id) {
+    if (!me()) return false; const p = profile(); if (!p) return false;
+    if (id && !owns(cat, id) && !(Shop.find(id, cat) || {}).free) return false;
+    const cfg = Object.assign({}, p.cfg), room = Object.assign({}, cache.room || {});
+    if (CFG_CATS[cat]) { if (id) cfg[CFG_CATS[cat]] = id; else delete cfg[CFG_CATS[cat]]; } else if (ROOM_CATS.includes(cat)) { if (id) room[cat] = id; else delete room[cat]; } else return false;
+    setProfile(p.name, cfg, p.pinh); cache.room = room; saveCache();
+    if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); await withTO(ref.update({ cfg, room })); } catch (e) { return false; } }
+    return true;
+  }
+  async function syncCfg(cfg) { // 홈에서 머리·옷 색을 바꾼 뒤
+    const p = profile(); if (!p || !me()) return; setProfile(p.name, cfg, p.pinh);
+    if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); await withTO(ref.update({ cfg })); } catch (e) {} }
+  }
+  function logout() { cache = null; try { localStorage.removeItem(LK); localStorage.removeItem('ybg_profile'); } catch (e) {} }
+  return { remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
 })();
