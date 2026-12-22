@@ -397,3 +397,31 @@ const Acct = (() => {
   function logout() { cache = null; try { localStorage.removeItem(LK); localStorage.removeItem('ybg_profile'); } catch (e) {} }
   return { COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
 })();
+
+/* ===== 전체 화면 버튼 (모든 게임) : 나가기 버튼 옆에 자동으로 생겨요 ===== */
+(function () {
+  const de = document.documentElement;
+  const req = de.requestFullscreen || de.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!req || !exit) return; // 전체 화면을 못 쓰는 기기(아이폰 등)는 버튼을 안 보여줘요
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function init() {
+    const ex = document.getElementById('exit'); if (!ex) return;
+    const st = document.createElement('style');
+    st.textContent = "#fsBtn{font-family:inherit;cursor:pointer;background:#fff4dc;color:#5a3320;border:3px solid #5a3320;border-radius:10px;padding:2px 10px;font-size:15px;white-space:nowrap;order:8;margin-left:auto}"
+      + "a.home + #fsBtn,#fsBtn.solo{font-size:18px;border-radius:12px;padding:4px 14px;margin:10px 0 0 8px}"
+      + ".exit#exit{margin-left:8px!important}"
+      // 전체 화면일 때는 화면 크기에 맞게 크게
+      + "html.ybg-fs main{max-width:min(98vw,calc((100vh - 140px)*1.78))!important}"
+      + "html.ybg-fs #wrap{width:min(100vw,calc((100vh - 70px)*2))!important}"
+      + "html.ybg-fs body{overflow-x:hidden}"
+      + "html.ybg-fs .box canvas{width:min(42vw,330px)!important}";
+    document.head.appendChild(st);
+    const b = document.createElement('button'); b.id = 'fsBtn'; b.type = 'button'; b.tabIndex = -1;
+    if (ex.classList.contains('home')) b.className = 'solo';
+    if (ex.classList.contains('home')) { const w = document.createElement('div'); w.style.cssText = 'display:flex;align-items:center;justify-content:center'; ex.parentNode.insertBefore(w, ex); w.appendChild(ex); w.appendChild(b); } else ex.parentNode.insertBefore(b, ex);
+    const paint = () => { const on = !!fsEl(); b.textContent = on ? '🗗 작게' : '⛶ 전체 화면'; de.classList.toggle('ybg-fs', on); setTimeout(() => window.dispatchEvent(new Event('resize')), 120); };
+    b.onclick = () => { try { if (fsEl()) exit.call(document); else { const p = req.call(de); if (p && p.catch) p.catch(() => {}); } } catch (e) {} b.blur(); };
+    document.addEventListener('fullscreenchange', paint); document.addEventListener('webkitfullscreenchange', paint); paint();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
