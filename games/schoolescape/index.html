@@ -234,6 +234,7 @@ function renderEnd() {
   $('endTitle').textContent = r.win ? '🎉 탈출 성공! 모두 함께 학교를 빠져나왔어요!' : '😱 시간 초과… 학교에 갇혔어요!';
   let rank = '';
   if (!endSaved) { endSaved = true; sfx(r.win ? 'win' : 'lose'); if (r.score > 0) {
+    Acct.reward('schoolescape', r.score);
     const x = Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: r.score });
     if (x.remote) { rank = '<span id="rk">🌐 순위를 계산하는 중…</span>'; x.remote.then(y => { const e = $('rk'); if (e) e.textContent = (y.isBest ? '🎉 내 최고 기록! ' : '') + (y.rank ? `🏆 우리 반 ${y.rank}위` : ''); }).catch(() => { const e = $('rk'); if (e) e.textContent = `(이 기기 ${x.rank}위 · 인터넷 연결이 안 돼서 우리 반 순위는 못 봤어요)`; }); }
     else rank = (x.isBest ? '🎉 내 최고 기록! ' : '') + `🏆 명예의 전당 ${x.rank}위`;
