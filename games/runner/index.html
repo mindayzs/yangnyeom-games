@@ -210,7 +210,7 @@ function drawSkyBodies() {
 }
 let jumps = 0, duckUntil = 0, downHeld = false, duck = false, curLvl = 0, bannerT = 0, lastTick = 99, nObs = 0;
 let quizTimer = null, resumeTimer = null, last = 0;
-let items = [], boostT = 0, slowT = 0, fxMsg = '', fxT = 0;
+let petY = 0, items = [], boostT = 0, slowT = 0, fxMsg = '', fxT = 0;
 // ---- 뽀글머리 엄마: 뒤에서 쫓아와요 (레벨이 오를수록 가까워지고 빨라져요) ----
 const MOM_GAP = [64, 52, 40, 28, 16, 6]; // 레벨 1~6에서 엄마와 나 사이의 거리(px). 작을수록 가까워요
 const NAG = [
@@ -362,6 +362,7 @@ function finish(why) {
   if (why === 'time') base += lives * 100;
   const sc = curScore(), m = dist / 50 | 0; sfx(why === 'time' ? 'win' : 'over');
   const r = sc > 0 ? Scores.add(GAME_ID, { name: prof.name, cfg: prof.cfg, score: sc }) : { isBest: false, rank: 0, remote: null };
+  if (sc > 0) Acct.reward('runner', sc);
   const useRemote = !!r.remote;
   box(`<h2>${why === 'time' ? '⏰ 시간 끝! 대단해요!' : '😵 엄마한테 잡혔어요! 다시 도전!'}</h2><p>점수 <b>${sc}</b>점 · 🏃 ${m}m · 퀴즈 ${right}/${asked} 정답` +
     `${why === 'time' ? `<br>남은 ❤️ 보너스 +${lives * 100}점` : ''}<br><span id="rk">${useRemote ? '🌐 순위를 계산하는 중…' : `${r.isBest ? '🎉 내 최고 기록!' : ''} ${r.rank ? `🏆 명예의 전당 ${r.rank}위` : ''}`}</span></p>` +
@@ -508,6 +509,8 @@ function render() {
   }
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(PX + 6, G + 2, Math.max(8, 36 - y / 6), 5);
   ctx.fillStyle = '#fff4dc'; ctx.fillRect(PX + 24 - 36, G - y - hh - 20, 72, 18); ctx.fillStyle = '#5a3320'; ctx.font = '15px MyFont'; ctx.fillText(prof.name, PX + 24, G - y - hh - 6);
+  { const tt = Titles.get(prof.cfg.title); if (tt) { const col = Titles.RC[tt.rare] || Titles.RC.N; ctx.font = '14px MyFont'; const w = ctx.measureText(tt.name).width + 14, tx = PX + 24 - w / 2, ty = G - y - hh - 41; ctx.fillStyle = col[1]; ctx.fillRect(tx, ty, w, 18); ctx.strokeStyle = col[0]; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, w, 18); ctx.fillStyle = col[0]; ctx.fillText(tt.name, PX + 24, ty + 14); } }
+  if (prof.cfg.pet) { petY += (y - petY) * .18; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(PX + 66, G + 2, 30, 4); Pets.draw(ctx, prof.cfg.pet, PX + 56, G - petY - 36 - Math.abs(Math.sin(time * 9)) * (y === 0 ? 4 : 0), 3, time); }
   // HUD
   ctx.textAlign = 'left'; ctx.font = '26px sans-serif'; ctx.fillText('❤️'.repeat(Math.max(0, lives)), 12, 36);
   ctx.textAlign = 'right'; ctx.font = '28px MyFont'; ctx.fillStyle = hud; ctx.fillText('⭐ ' + curScore(), W - 12, 36);
