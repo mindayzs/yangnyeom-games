@@ -26,13 +26,16 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .qbar{height:10px;background:#fff;border:3px solid #5a3320;border-radius:8px;overflow:hidden;margin:4px 0}
 .qbar i{display:block;height:100%;width:100%;background:#3fb97a}
 #mute{position:absolute;right:6px;bottom:6px;font-size:18px;background:#fff4dc;border:3px solid #5a3320;border-radius:10px;cursor:pointer;z-index:3;padding:0 6px}
+#pad{display:none}
+.pb{position:absolute;bottom:8px;height:clamp(40px,14%,62px);width:min(25%,170px);font-family:inherit;font-size:clamp(15px,3.2vw,24px);color:#5a3320;background:rgba(255,244,220,.85);border:4px solid #5a3320;border-radius:14px;box-shadow:0 4px 0 #5a3320;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.pb.on{background:#ffd23f;transform:translateY(3px);box-shadow:0 1px 0 #5a3320}
 a.home{margin-top:10px;color:#5a3320;background:#fff4dc;border:3px solid #5a3320;border-radius:12px;padding:4px 14px;text-decoration:none;font-size:18px}
 /* 설명 글씨는 BodyFont (shared.js 가 불러와요). 제목·버튼은 MyFont 그대로 */
 .box p,.fb,.q,.btn.opt{font-family:var(--body,'MyFont',sans-serif)}
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="c" width="800" height="400"></canvas><div id="ov"></div><button id="mute" tabindex="-1" title="소리 켜기/끄기 (M)">🔊</button></div>
+<div id="wrap"><canvas id="c" width="800" height="400"></canvas><div id="pad"><button class="pb" id="bDuck" style="left:8px" tabindex="-1">⬇ 숙이기</button><button class="pb" id="bJump" style="right:48px" tabindex="-1">⬆ 점프</button></div><div id="ov"></div><button id="mute" tabindex="-1" title="소리 켜기/끄기 (M)">🔊</button></div>
 <a class="home" id="exit" href="../../index.html">🚪 나가기</a>
 <script src="../../firebase-config.js"></script>
 <script src="../../net.js"></script>
@@ -185,6 +188,26 @@ muteBtn.onpointerdown = e => e.preventDefault(); muteBtn.onclick = toggleMute;
 
 // ---------- 상태 ----------
 let st = 'ready', dist, y, vy, lives, base, right, asked, inv, time, bonusT, obs, coins, gates, nextX, lastGateT, sp = 300;
+// ---- 단계별 하늘: 낮(Lv1) → 노을(Lv2~3) → 해질녘(Lv4) → 밤(Lv5~6) ----
+let skyV = 0;
+const SKYK = [
+  { t: '#7fd4ff', b: '#e6f8ff', c: '#ffffff', f: '#9be28f', n: '#5fcf80', g: '#e8745a', s: '#d4604a', d: 0 },
+  { t: '#ffb36b', b: '#ffe6b0', c: '#fff0d8', f: '#c9d77a', n: '#8fc26a', g: '#e07a54', s: '#c9644a', d: .05 },
+  { t: '#e8586b', b: '#ffb066', c: '#ffc9a8', f: '#a8a860', n: '#6f9f5a', g: '#c8604f', s: '#a84a44', d: .12 },
+  { t: '#4a3f86', b: '#d9747c', c: '#b58aa8', f: '#5f7a6a', n: '#3f7a55', g: '#8a4a52', s: '#6e3a48', d: .22 },
+  { t: '#1a2252', b: '#3d4380', c: '#5a6196', f: '#2f4b5c', n: '#235f4c', g: '#5a3a50', s: '#442c40', d: .32 },
+  { t: '#0a0f2e', b: '#1c2556', c: '#3c4378', f: '#22394a', n: '#184a3c', g: '#46304a', s: '#33223a', d: .4 }];
+const hex2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, b, f) => { const x = hex2(a), y = hex2(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+function skyCol(k) { const v = Math.min(5, Math.max(0, skyV)), i = Math.min(4, v | 0), f = v - i; return k === 'd' ? SKYK[i].d + (SKYK[i + 1].d - SKYK[i].d) * f : mixHex(SKYK[i][k], SKYK[i + 1][k], f); }
+const STARS = Array.from({ length: 46 }, (_, i) => [(i * 173 + 37) % 790 + 5, (i * 97 + 11) % 190 + 8, i % 3 + 2]);
+function drawSkyBodies() {
+  const v = skyV, sunA = Math.max(0, Math.min(1, 1 - (v - 2.6) / .8)), starA = Math.max(0, Math.min(1, (v - 2.7) / 1.3)), moonA = Math.max(0, Math.min(1, (v - 3) / 1.2));
+  if (starA > 0) for (let i = 0; i < STARS.length; i++) { const s = STARS[i]; ctx.globalAlpha = starA * (.45 + .55 * Math.abs(Math.sin(time * 2 + i))); ctx.fillStyle = '#fff8d0'; ctx.fillRect(s[0], s[1], s[2], s[2]); }
+  if (sunA > 0) { ctx.globalAlpha = sunA; const sy = 30 + Math.min(v, 3) * 62; ctx.fillStyle = mixHex('#ffe66d', '#ff6a3c', Math.min(1, v / 2.4)); ctx.fillRect(660, sy, 50, 50); ctx.fillStyle = mixHex('#fff3a3', '#ff9a5c', Math.min(1, v / 2.4)); ctx.fillRect(670, sy + 10, 30, 30); }
+  if (moonA > 0) { ctx.globalAlpha = moonA; ctx.fillStyle = '#fff6c8'; ctx.fillRect(120, 46, 46, 46); ctx.fillStyle = '#e6dca0'; ctx.fillRect(132, 58, 10, 10); ctx.fillRect(148, 74, 8, 8); ctx.fillRect(130, 76, 6, 6); ctx.fillStyle = skyCol('t'); ctx.globalAlpha = moonA * .0; }
+  ctx.globalAlpha = 1;
+}
 let jumps = 0, duckUntil = 0, downHeld = false, duck = false, curLvl = 0, bannerT = 0, lastTick = 99, nObs = 0;
 let quizTimer = null, resumeTimer = null, last = 0;
 let items = [], boostT = 0, slowT = 0, fxMsg = '', fxT = 0;
@@ -251,7 +274,7 @@ function spawn() {
 }
 function reset() {
   clearT(); dist = 0; y = 0; vy = 0; jumps = 0; duckUntil = 0; duck = false; lives = 3; base = 0; right = 0; asked = 0; inv = 0; time = 0; bonusT = 0;
-  curLvl = 0; bannerT = 0; lastTick = 99; nObs = 0; sp = 300; momGap = 70; momSurge = 0; momMsg = ''; momT = 0; nagT = 5; obs = []; coins = []; gates = []; nextX = 900; lastGateT = -6; items = []; boostT = 0; slowT = 0; fxMsg = ''; fxT = 0; spawn();
+  curLvl = 0; skyV = 0; bannerT = 0; lastTick = 99; nObs = 0; sp = 300; momGap = 70; momSurge = 0; momMsg = ''; momT = 0; nagT = 5; obs = []; coins = []; gates = []; nextX = 900; lastGateT = -6; items = []; boostT = 0; slowT = 0; fxMsg = ''; fxT = 0; spawn();
 }
 
 // ---------- 입력: 점프(스페이스 연속 2번 = 2단 점프) / 숙이기(↓) ----------
@@ -268,6 +291,15 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (['ArrowDown', 'KeyS'].includes(e.code)) downHeld = false; });
 addEventListener('blur', () => downHeld = false);
+// 화면 버튼: ⬇ 숙이기(누르고 있는 동안) / ⬆ 점프(두 번 누르면 2단 점프) — 태블릿에서 키보드 없이 해요
+(() => {
+  const bD = document.getElementById('bDuck'), bJ = document.getElementById('bJump');
+  [bD, bJ].forEach(b => b.addEventListener('contextmenu', e => e.preventDefault()));
+  bD.addEventListener('pointerdown', e => { e.preventDefault(); downHeld = true; bD.classList.add('on'); try { bD.setPointerCapture(e.pointerId); } catch (x) {} });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => bD.addEventListener(ev, () => { downHeld = false; bD.classList.remove('on'); }));
+  bJ.addEventListener('pointerdown', e => { e.preventDefault(); bJ.classList.add('on'); jump(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => bJ.addEventListener(ev, () => bJ.classList.remove('on')));
+})();
 let ps = null; // 터치: 톡 = 점프(두 번 = 2단), 아래로 쓸기 = 숙이기
 cv.addEventListener('pointerdown', e => { ps = { y: e.clientY }; });
 cv.addEventListener('pointerup', e => { if (!ps) return; if (e.clientY - ps.y > 35) duckUntil = time + .7; else jump(); ps = null; });
@@ -280,7 +312,7 @@ function showStart(tab = 'game') {
   clearT(); st = 'ready'; reset();
   const tabs = `<div class="tabs"><button class="tab${tab === 'game' ? ' on' : ''}" id="t-game">🏃 게임</button><button class="tab${tab === 'hof' ? ' on' : ''}" id="t-hof">🏆 명예의 전당</button></div>`;
   if (tab === 'game') {
-    box(tabs + `<h2>🍗 치킨 허들 달리기 🍗</h2><p>${prof.name}(이)의 최고 기록: <b>${Scores.best(GAME_ID, prof.name)}</b>점<br>⏱ <b>${DURATION}초</b> 동안 달려요! 점점 빨라져요 🔥<br>👩 뒤에서 <b>뽀글머리 엄마</b>가 쫓아와요! 잔소리를 피해 달려요~<br><b>스페이스 / 터치</b> = 점프 · <b>연속 2번</b> = 2단 점프<br><b>↓ 방향키</b>(화면 아래로 쓸기) = 숙이기<br>🚀 <b>부스터</b>를 먹으면 휙~ 빨라지고 엄마가 멀어져요! 🐌 <b>달팽이</b>는 느려지고 엄마가 가까워져요!<br>퀴즈 문: 정답 <b>+100점 · ⏱+${TIME_BONUS}초</b>, 2문제마다 <b>❤️+1</b></p><button class="btn" id="go">출발!</button>`);
+    box(tabs + `<h2>🍗 치킨 허들 달리기 🍗</h2><p>${prof.name}(이)의 최고 기록: <b>${Scores.best(GAME_ID, prof.name)}</b>점<br>⏱ <b>${DURATION}초</b> 동안 달려요! 점점 빨라져요 🔥<br>👩 뒤에서 <b>뽀글머리 엄마</b>가 쫓아와요! 잔소리를 피해 달려요~<br><b>스페이스 / 터치</b> = 점프 · <b>연속 2번</b> = 2단 점프<br><b>↓ 방향키</b> = 숙이기 · 태블릿은 화면 아래의 <b>⬆ 점프 / ⬇ 숙이기</b> 버튼(누르고 있는 동안 숙여요)을 써요<br>🚀 <b>부스터</b>를 먹으면 휙~ 빨라지고 엄마가 멀어져요! 🐌 <b>달팽이</b>는 느려지고 엄마가 가까워져요!<br>퀴즈 문: 정답 <b>+100점 · ⏱+${TIME_BONUS}초</b>, 2문제마다 <b>❤️+1</b></p><button class="btn" id="go">출발!</button>`);
     $id('go').onclick = () => { ac(); sfx('start'); ov.innerHTML = ''; reset(); st = 'run'; last = performance.now(); };
   } else {
     box(tabs + `<h2>🏆 명예의 전당</h2><div id="hof"></div>`);
@@ -343,7 +375,7 @@ function finish(why) {
 function update(dt) {
   time += dt; boostT = Math.max(0, boostT - dt); slowT = Math.max(0, slowT - dt); fxT = Math.max(0, fxT - dt);
   sp += (SPEEDS[lvl()] * (boostT > 0 ? BOOST_X : slowT > 0 ? SLOW_X : 1) - sp) * Math.min(1, dt * 2.5); dist += sp * dt; // 레벨이 오르면 속도가 확 올라가요
-  const L = lvl(); if (L !== curLvl) { curLvl = L; bannerT = 1.8; sfx('lvl'); momSay(['', '', '엄마도 빨라진다~!', '거기 서라~!!', '엄마가 간다~!!', '절대 안 놓쳐!!'][L] || '엄마도 간다~!', 2.2); }
+  const L = lvl(); if (L !== curLvl) { curLvl = L; bannerT = 1.8; sfx('lvl'); { const sm = { 1: '🌇 노을이 져요~', 3: '🌆 해가 지고 있어요…', 4: '🌙 밤이 됐어요! 별이 떴네요' }[L]; if (sm) { fxMsg = sm; fxT = 2.4; } } momSay(['', '', '엄마도 빨라진다~!', '거기 서라~!!', '엄마가 간다~!!', '절대 안 놓쳐!!'][L] || '엄마도 간다~!', 2.2); }
   momUpdate(dt, L);
   if (bannerT > 0) bannerT -= dt;
   const air0 = y > 0, d0 = duck;
@@ -416,19 +448,21 @@ function drawMom() {
 
 // ---------- 그리기 ----------
 function render() {
-  const sky = ctx.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, '#7fd4ff'); sky.addColorStop(1, '#e6f8ff');
+  const sky = ctx.createLinearGradient(0, 0, 0, G); sky.addColorStop(0, skyCol('t')); sky.addColorStop(1, skyCol('b'));
+  const cF = skyCol('f'), cN = skyCol('n'), cG = skyCol('g'), cS = skyCol('s'), hud = mixHex('#5a3320', '#fff4dc', Math.max(0, Math.min(1, (skyV - 1.8) / 1.2)));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, G);
-  ctx.fillStyle = '#ffe66d'; ctx.fillRect(660, 30, 50, 50); ctx.fillStyle = '#fff3a3'; ctx.fillRect(670, 40, 30, 30);
-  ctx.fillStyle = '#fff';
+  drawSkyBodies();
+  ctx.fillStyle = skyCol('c');
   for (let i = 0; i < 6; i++) { const cx = ((i * 260 - dist * 0.15) % 1560 + 1560) % 1560 - 200, cy = 40 + (i % 3) * 36; ctx.fillRect(cx, cy, 80, 18); ctx.fillRect(cx + 14, cy - 12, 44, 14); ctx.fillRect(cx + 8, cy + 18, 60, 10); }
   for (let sx = 0; sx < W; sx += 10) {
-    const wx = sx + dist * 0.3; ctx.fillStyle = '#9be28f'; const h1 = 50 + Math.sin(wx / 90) * 26 + Math.sin(wx / 37) * 8; ctx.fillRect(sx, G - h1 - 20, 10, h1 + 20);
-    const wy = sx + dist * 0.55; ctx.fillStyle = '#5fcf80'; const h2 = 24 + Math.sin(wy / 60 + 2) * 14; ctx.fillRect(sx, G - h2, 10, h2);
+    const wx = sx + dist * 0.3; ctx.fillStyle = cF; const h1 = 50 + Math.sin(wx / 90) * 26 + Math.sin(wx / 37) * 8; ctx.fillRect(sx, G - h1 - 20, 10, h1 + 20);
+    const wy = sx + dist * 0.55; ctx.fillStyle = cN; const h2 = 24 + Math.sin(wy / 60 + 2) * 14; ctx.fillRect(sx, G - h2, 10, h2);
   }
   ctx.font = '34px sans-serif'; ctx.textAlign = 'center';
   for (let i = 0; i < 12; i++) { const tx = ((i * 190 - dist * 0.7) % 2280 + 2280) % 2280 - 100; ctx.fillText(i % 3 ? '🌳' : '🌸', tx, G - 6); }
-  ctx.fillStyle = '#e8745a'; ctx.fillRect(0, G, W, H - G);
-  ctx.fillStyle = '#d4604a'; ctx.fillRect(0, G, W, 6);
+  ctx.fillStyle = 'rgba(8,12,45,' + skyCol('d') + ')'; ctx.fillRect(0, G - 64, W, 64);
+  ctx.fillStyle = cG; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = cS; ctx.fillRect(0, G, W, 6);
   ctx.fillStyle = '#fff';
   for (let k = 1; k <= 2; k++) for (let sx = -((dist) % 80); sx < W; sx += 80) ctx.fillRect(sx, G + k * 28, 44, 5);
   // 속도선 (빠를수록 많이 보여요)
@@ -476,11 +510,11 @@ function render() {
   ctx.fillStyle = '#fff4dc'; ctx.fillRect(PX + 24 - 36, G - y - hh - 20, 72, 18); ctx.fillStyle = '#5a3320'; ctx.font = '15px MyFont'; ctx.fillText(prof.name, PX + 24, G - y - hh - 6);
   // HUD
   ctx.textAlign = 'left'; ctx.font = '26px sans-serif'; ctx.fillText('❤️'.repeat(Math.max(0, lives)), 12, 36);
-  ctx.textAlign = 'right'; ctx.font = '28px MyFont'; ctx.fillStyle = '#5a3320'; ctx.fillText('⭐ ' + curScore(), W - 12, 36);
+  ctx.textAlign = 'right'; ctx.font = '28px MyFont'; ctx.fillStyle = hud; ctx.fillText('⭐ ' + curScore(), W - 12, 36);
   const tl = Math.max(0, timeLeft()), frac = Math.min(1, tl / (DURATION + bonusT));
   ctx.fillStyle = '#fff4dc'; ctx.fillRect(250, 18, 300, 14); ctx.fillStyle = tl < 15 ? '#ff5a4f' : '#3fb97a'; ctx.fillRect(250, 18, 300 * frac, 14);
   ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 3; ctx.strokeRect(250, 18, 300, 14);
-  ctx.textAlign = 'center'; ctx.font = '18px MyFont'; ctx.fillStyle = '#5a3320'; ctx.fillText(`⏱ ${Math.ceil(tl)}초 · Lv.${lvl() + 1}`, 400, 54);
+  ctx.textAlign = 'center'; ctx.font = '18px MyFont'; ctx.fillStyle = hud; ctx.fillText(`⏱ ${Math.ceil(tl)}초 · Lv.${lvl() + 1}`, 400, 54);
   if (st === 'run' && (boostT > 0 || slowT > 0)) { const b = boostT > 0, t = b ? boostT : slowT; ctx.textAlign = 'center'; ctx.font = '20px MyFont'; ctx.fillStyle = b ? '#d96a00' : '#6c5ce7'; ctx.fillText((b ? '🚀 부스터 ' : '🐌 느림 ') + Math.ceil(t) + '초', 400, 76); }
   if (fxT > 0 && st === 'run') { ctx.globalAlpha = Math.min(1, fxT); ctx.textAlign = 'center'; ctx.font = '26px MyFont'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#5a3320'; ctx.lineWidth = 5; ctx.strokeText(fxMsg, 400, 170); ctx.fillText(fxMsg, 400, 170); ctx.globalAlpha = 1; }
   if (bannerT > 0 && st === 'run') { ctx.globalAlpha = Math.min(1, bannerT); ctx.font = '36px MyFont'; ctx.fillStyle = '#ff5a4f'; ctx.fillText(`⚡ 레벨 ${lvl() + 1}! 나도 엄마도 빨라져요!`, 400, 115); ctx.globalAlpha = 1; }
@@ -489,6 +523,8 @@ function render() {
 function loop(t) {
   const dt = Math.min(0.033, (t - last) / 1000); last = t;
   if (st === 'run') update(dt);
+  skyV += ((st === 'ready' ? 0 : lvl()) - skyV) * Math.min(1, dt * .8);
+  const pd = document.getElementById('pad'); if (pd) pd.style.display = st === 'run' ? 'block' : 'none';
   render(); requestAnimationFrame(loop);
 }
 document.fonts.load('20px MyFont').finally(() => { showStart('game'); requestAnimationFrame(loop); });
