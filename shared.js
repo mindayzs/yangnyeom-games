@@ -304,7 +304,11 @@ const Acct = (() => {
   const dbRef = async path => (await withTO(Net.db(), 10000)).ref(path);
   async function tx(ref, fn) {
     try { await withTO(ref.once('value'), 6000); } catch (e) {} // 여러 기기가 동시에 써도 안전하게 고쳐 쓰기. 돌려주는 값 = 마지막에 반영된 새 값 (취소되면 null)
-    return withTO(new Promise((ok, ng) => { let out = null; ref.transaction(cur => { out = fn(cur); return out === null ? undefined : out; }, (err, c) => err ? ng(err) : ok(c ? out : null), false); }));
+    const res = await withTO(new Promise((ok, ng) => { let out = null; ref.transaction(cur => { out = fn(cur); return out === null ? undefined : out; }, (err, c) => err ? ng(err) : ok(c ? out : null), false); }));
+    if (res) return res;
+    // 진짜 서버가 transaction 을 취소했을 때를 대비한 예비 방법: 읽고 → 계산하고 → 쓰기
+    const cur = (await withTO(ref.once('value'), 6000)).val(), out2 = fn(cur); if (out2 === null) return null;
+    await withTO(ref.set(out2), 8000); return out2;
   }
   const COIN = "<img alt='코인' style='width:1.05em;height:1.05em;vertical-align:-.15em;image-rendering:pixelated' src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'><path fill='%235a3320' d='M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z'/><path fill='%23ffc928' d='M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2z'/><path fill='%23fff1a0' d='M4 2h2v1H4v1H3V3h1zM3 5h1v3H3z'/><path fill='%23d99a00' d='M5 4h2v1H6v2h1v1H5z'/></svg>\">";
   const me = () => cache && cache.name ? cache : null;
@@ -366,7 +370,8 @@ const Acct = (() => {
     return { got, want, total: cache.coins, daily: R.daily, dayCoins: cache.dayCoins };
   }
   async function reward(gid, score, el) { // 끝 화면에서: 코인 알림 + (el 이 있으면) 그 자리에 글씨 쓰기
-    const r = await award(gid, score); if (!r) return null;
+    let r; try { r = await award(gid, score); } catch (e) { r = null; }
+    if (!r) { if (score > 0) toast(me() ? '코인을 저장하지 못했어요 😢 인터넷을 확인하고 선생님께 알려주세요!' : '로그인하면 코인을 모을 수 있어요! 홈에서 이름과 비밀번호를 정해요 🔑', 6000); return null; }
     const txt = r.got > 0 ? `${COIN} 코인 +${r.got}!${r.got < r.want ? ' (오늘 한도에 가까워요)' : ''} · 내 코인 ${r.total}` : (r.want > 0 ? `${COIN} 오늘 얻을 수 있는 코인을 다 모았어요! (${r.dayCoins}/${r.daily})` : '');
     if (txt) { toast(txt, 5000); if (el) el.innerHTML = txt; } return r;
   }
