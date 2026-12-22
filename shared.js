@@ -302,9 +302,11 @@ const Acct = (() => {
     let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return 'x' + (h >>> 0).toString(16);
   }
   const dbRef = async path => (await withTO(Net.db(), 10000)).ref(path);
-  function tx(ref, fn) { // 여러 기기가 동시에 써도 안전하게 고쳐 쓰기. 돌려주는 값 = 마지막에 반영된 새 값 (취소되면 null)
+  async function tx(ref, fn) {
+    try { await withTO(ref.once('value'), 6000); } catch (e) {} // 여러 기기가 동시에 써도 안전하게 고쳐 쓰기. 돌려주는 값 = 마지막에 반영된 새 값 (취소되면 null)
     return withTO(new Promise((ok, ng) => { let out = null; ref.transaction(cur => { out = fn(cur); return out === null ? undefined : out; }, (err, c) => err ? ng(err) : ok(c ? out : null), false); }));
   }
+  const COIN = "<img alt='코인' style='width:1.05em;height:1.05em;vertical-align:-.15em;image-rendering:pixelated' src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'><path fill='%235a3320' d='M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z'/><path fill='%23ffc928' d='M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2z'/><path fill='%23fff1a0' d='M4 2h2v1H4v1H3V3h1zM3 5h1v3H3z'/><path fill='%23d99a00' d='M5 4h2v1H6v2h1v1H5z'/></svg>\">";
   const me = () => cache && cache.name ? cache : null;
   const profile = () => Avatar.load();
   function setProfile(name, cfg, pinh) { Avatar.save({ name, cfg, pinh }); }
@@ -365,8 +367,8 @@ const Acct = (() => {
   }
   async function reward(gid, score, el) { // 끝 화면에서: 코인 알림 + (el 이 있으면) 그 자리에 글씨 쓰기
     const r = await award(gid, score); if (!r) return null;
-    const txt = r.got > 0 ? `🪙 코인 +${r.got}!${r.got < r.want ? ' (오늘 한도에 가까워요)' : ''} · 내 코인 ${r.total}` : (r.want > 0 ? `🪙 오늘 얻을 수 있는 코인을 다 모았어요! (${r.dayCoins}/${r.daily})` : '');
-    if (txt) { toast(txt, 5000); if (el) el.textContent = txt; } return r;
+    const txt = r.got > 0 ? `${COIN} 코인 +${r.got}!${r.got < r.want ? ' (오늘 한도에 가까워요)' : ''} · 내 코인 ${r.total}` : (r.want > 0 ? `${COIN} 오늘 얻을 수 있는 코인을 다 모았어요! (${r.dayCoins}/${r.daily})` : '');
+    if (txt) { toast(txt, 5000); if (el) el.innerHTML = txt; } return r;
   }
   const owns = (cat, id) => !!(cache && cache.owned && cache.owned[ownKey(cat, id)]);
   async function buy(cat, id) {
@@ -393,5 +395,5 @@ const Acct = (() => {
     if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); await withTO(ref.update({ cfg })); } catch (e) {} }
   }
   function logout() { cache = null; try { localStorage.removeItem(LK); localStorage.removeItem('ybg_profile'); } catch (e) {} }
-  return { remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
+  return { COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
 })();

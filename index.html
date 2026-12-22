@@ -76,7 +76,7 @@ h1{cursor:pointer}
     <canvas id="me" width="170" height="176"></canvas>
     <div id="ttl" style="min-height:26px"></div>
     <div class="nm" id="nm">이름을 정해요!</div>
-    <div id="coin" class="coin" hidden>🪙 0</div>
+    <div id="coin" class="coin" hidden>0</div>
     <div id="lock" class="lock" hidden>🔑 이름과 비밀번호를 정하면 <b>코인</b>을 모을 수 있어요!</div>
     <a class="btn g" id="myroom" href="myroom.html" style="display:none;text-decoration:none;margin-bottom:8px">🏠 마이룸 · 상점</a><br>
     <button class="btn" id="edit">✏️ 캐릭터 꾸미기</button>
@@ -119,7 +119,7 @@ function refreshMe() {
   $('#nm').textContent = prof ? prof.name : '이름을 정해요!';
   $('#ttl').innerHTML = prof && c.title ? Titles.html(c.title) : '';
   const a = Acct.me(), ok = !!(prof && a);
-  $('#coin').hidden = !ok; if (ok) $('#coin').textContent = '🪙 ' + a.coins;
+  $('#coin').hidden = !ok; if (ok) $('#coin').innerHTML = Acct.COIN + ' ' + a.coins;
   $('#myroom').style.display = ok ? 'inline-block' : 'none';
   $('#lock').hidden = !prof || ok;
 }

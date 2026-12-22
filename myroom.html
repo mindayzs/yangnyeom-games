@@ -39,7 +39,7 @@ main{max-width:900px;margin:12px auto;padding:0 10px}
 </style>
 </head>
 <body>
-<header><b>🏠 마이룸 · 상점</b><span id="coins">🪙 0</span><a class="home" href="index.html">🏠 홈으로</a></header>
+<header><b>🏠 마이룸 · 상점</b><span id="coins">0</span><a class="home" href="index.html">🏠 홈으로</a></header>
 <main>
   <div class="panel" id="need" hidden>먼저 <a href="index.html">홈 화면</a>에서 이름과 비밀번호를 정해요!</div>
   <div id="app" hidden>
@@ -115,7 +115,7 @@ const cfgNow = () => Object.assign(Avatar.defaults(), (Avatar.load() || {}).cfg)
 const roomNow = () => (Acct.me() || {}).room || {};
 const isEq = (c, id) => ROOMCATS.includes(c) ? (roomNow()[c] || null) === id : (cfgNow()[c] || null) === id;
 function frame() { const c = $('room').getContext('2d'); c.imageSmoothingEnabled = false; Room.draw(c, roomNow(), cfgNow(), (performance.now() - t0) / 1000, true); requestAnimationFrame(frame); }
-function paintCoins() { const a = Acct.me(); $('coins').textContent = '🪙 ' + (a ? a.coins : 0); const p = Avatar.load(); $('who').innerHTML = p ? esc(p.name) + ' ' + Titles.html(cfgNow().title) : ''; }
+function paintCoins() { const a = Acct.me(); $('coins').innerHTML = Acct.COIN + ' ' + (a ? a.coins : 0); const p = Avatar.load(); $('who').innerHTML = p ? esc(p.name) + ' ' + Titles.html(cfgNow().title) : ''; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function setTab(t) { tab = t; $('tInv').classList.toggle('on', t === 'inv'); $('tShop').classList.toggle('on', t === 'shop'); render(); }
 function chips() { $('chips').innerHTML = Shop.CATS.map(([k, n]) => `<button class="chip${k === cat ? ' on' : ''}" data-c="${k}">${n}</button>`).join(''); $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; render(); }); }
@@ -144,13 +144,13 @@ function render() {
     const b = document.createElement('button'); b.className = 'btn';
     if (tab === 'inv' || owned) { b.textContent = eq ? (it.def ? '✔ 지금 상태' : '벗기') : '착용'; b.className += eq ? '' : ' g'; b.disabled = !!(eq && it.def); b.onclick = () => doEquip(it, eq && !it.def); }
     else if (it.price == null) { b.textContent = '🎰 뽑기·선물 전용'; b.disabled = true; }
-    else { b.textContent = '🪙 ' + it.price + ' 사기'; b.className += ' r'; b.disabled = a.coins < it.price; b.onclick = () => doBuy(it); }
+    else { b.innerHTML = Acct.COIN + ' ' + it.price + ' 사기'; b.className += ' r'; b.disabled = a.coins < it.price; b.onclick = () => doBuy(it); }
     d.appendChild(b); g.appendChild(d);
   });
 }
 async function doEquip(it, off) { const ok = await Acct.equip(it.cat, off || it.def ? null : it.id); if (!ok) Acct.toast('저장하지 못했어요. 인터넷을 확인해요.'); paintCoins(); render(); }
 async function doBuy(it) {
-  if (!confirm(`${it.name}을(를) 🪙${it.price} 코인으로 살까요?`)) return;
+  if (!confirm(`${it.name}을(를) 코인 ${it.price}개로 살까요?`)) return;
   const r = await Acct.buy(it.cat, it.id); if (!r.ok) { Acct.toast('😅 ' + r.err); await Acct.refresh(); paintCoins(); render(); return; }
   await Acct.equip(it.cat, it.id); Acct.toast(`🎉 ${it.name} 샀어요! 바로 입혀 줬어요`); paintCoins(); render();
 }
