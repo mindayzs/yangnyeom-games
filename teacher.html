@@ -81,7 +81,7 @@ small{color:#8a6a50}
 <script>
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const GAMES = { runner: '🏃 치킨 허들 달리기', hidden: '🔍 숨은그림찾기', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', schoolescape: '🏫 한밤의 학교 탐방' };
+const GAMES = { runner: '🏃 치킨 허들 달리기', hidden: '🔍 숨은그림찾기', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', schoolescape: '🏫 한밤의 학교 탐방', mole: '🔨 두더지 잡기' };
 const withTO = (p, ms = 10000) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
 let players = [], sel = new Set();
 const say = (t, ok) => { $('msg').className = ok ? 'ok' : ''; $('msg').textContent = t; };
