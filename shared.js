@@ -225,11 +225,26 @@ const Pets = (() => {
     star: S({ K: '#7a5a00', Y: '#ffe066', L: '#fff7c2', P: '#ff9aa2' }, [
       '.....KK.....', '....KYYK....', '....KYYK....', 'KKKKKYYKKKKK', 'KYYYYYYYYYYK', '.KYYKYYKYYK.', '..KYYYYYYK..', '..KYPYYPYK..', '..KYYKKYYK..', '.KYYYKKYYYK.', '.KYYK..KYYK.', '..KK....KK..'])
   };
+  // ---- 반짝반짝 화려한 펫 (뽑기 전용) : 기본 모양에 색을 바꾸고 반짝이/무지개 효과를 더해요 ----
+  const V = (base, pal, fx) => { const b = SP[base]; return Array.isArray(b) ? b.map(f => Object.assign(S(pal, f.rows), { fx })) : Object.assign(S(pal, b.rows), { fx }); };
+  SP.rainbowcat = V('cat', { K: '#2b1b12', O: '#ff6b6b', D: '#ffd93d', P: '#ff9aa2', W: '#fff' }, { rainbow: 1, c: '#ffffff' });
+  SP.galaxycat = V('cat', { K: '#0d0b2b', O: '#3b2a8c', D: '#6a4be0', P: '#ff7eb6', W: '#fff6a8' }, { c: '#fff6a8' });
+  SP.diamondbunny = V('bunny', { K: '#1d4f6e', W: '#e8fbff', P: '#8fe3ff' }, { c: '#ffffff' });
+  SP.crystaldog = V('dog', { K: '#2a1a5e', C: '#d7c2ff', B: '#8e5cf0', P: '#ff7ad9', W: '#fff' }, { c: '#f3e8ff' });
+  SP.phoenix = V('chick', { K: '#4a1200', Y: '#ff7b1c', O: '#ffd23f', R: '#ff3b1f' }, { c: '#ffe08a' });
+  SP.angelheart = V('heart', { K: '#8a6aa0', R: '#ffffff', L: '#ffe3f0', P: '#ffd23f' }, { c: '#ffe9a0' });
+  SP.goldendrum = V('drum', { K: '#5a3b00', M: '#ffc928', H: '#fff2a8', W: '#fffbe0', P: '#ff9f1c' }, { c: '#fffbd0' });
+  SP.rainbowbutter = V('butter', { K: '#2b1b12', P: '#ff7eb6', Q: '#ffd0e6' }, { rainbow: 1, c: '#ffffff' });
   for (const k in SP) [].concat(SP[k]).forEach(sp => sp.rows.forEach((r, i) => { if (r.length !== 12) console.warn('pet row len', k, i, r.length); }));
+  const SPK = [[-1.5, 1], [12.5, 0], [-0.5, 9.5], [12, 8.5], [5, -2.5], [13.5, 4.5], [6, 12.5]];
   function draw(ctx, id, x, y, s, t) {
     let sp = SP[id]; if (!sp) return; if (Array.isArray(sp)) sp = sp[((t || 0) * 4 | 0) % 2];
-    const bob = Math.round(Math.abs(Math.sin((t || 0) * 5)) * s * .6);
-    sp.rows.forEach((row, j) => { for (let i = 0; i < 12; i++) { const ch = row[i]; if (ch === '.') continue; ctx.fillStyle = sp.pal[ch] || '#000'; ctx.fillRect(Math.round(x + i * s), Math.round(y + j * s - bob), s, s); } });
+    const T = t || 0, bob = Math.round(Math.abs(Math.sin(T * 5)) * s * .6), fx = sp.fx;
+    sp.rows.forEach((row, j) => { for (let i = 0; i < 12; i++) { const ch = row[i]; if (ch === '.') continue;
+      ctx.fillStyle = fx && fx.rainbow && ch !== 'K' && ch !== 'W' ? 'hsl(' + ((i * 26 + j * 19 + T * 220) % 360 | 0) + ',95%,62%)' : (sp.pal[ch] || '#000');
+      ctx.fillRect(Math.round(x + i * s), Math.round(y + j * s - bob), s, s); } });
+    if (fx) { ctx.fillStyle = fx.c || '#fff'; SPK.forEach((p, k) => { const ph = Math.sin(T * 5 + k * 1.9); if (ph < .25) return; const u = Math.max(1, Math.round(s * (ph > .75 ? 1 : .6))), cx = Math.round(x + p[0] * s), cy = Math.round(y + p[1] * s - bob * .5);
+      ctx.fillRect(cx, cy, u, u); ctx.fillRect(cx - u, cy, u, u); ctx.fillRect(cx + u, cy, u, u); ctx.fillRect(cx, cy - u, u, u); ctx.fillRect(cx, cy + u, u, u); }); }
   }
   return { draw, ids: Object.keys(SP) };
 })();
@@ -253,6 +268,8 @@ const Shop = (() => {
     .forEach(([id, n, p, r]) => add('pet', id, n, p, r || 'N'));
   add('pet', 'gold', '황금 병아리', null, 'L', { limited: true }); add('pet', 'unicorn', '유니콘', null, 'SR', { limited: true });
   add('pet', 'dragon', '아기 용', null, 'SR', { limited: true }); add('pet', 'star', '별님', null, 'SR', { limited: true });
+  [['rainbowbutter', '무지개 나비', 'R'], ['rainbowcat', '무지개 고양이', 'SR'], ['diamondbunny', '다이아 토끼', 'SR'], ['crystaldog', '크리스탈 강아지', 'SR'], ['angelheart', '천사 하트', 'SR'], ['galaxycat', '은하 고양이', 'L'], ['phoenix', '불사조 병아리', 'L'], ['goldendrum', '황금 치킨', 'L']]
+    .forEach(([id, n, r]) => add('pet', id, n, null, r, { limited: true, shiny: true }));
   // 모자
   [['chef', '요리사 모자', 40], ['crown', '왕관', 120, 'SR'], ['party', '생일 고깔', 40], ['wizard', '마법사 모자', 80, 'R'], ['cat', '고양이 머리띠', 60], ['bunny', '토끼 귀', 60], ['halo', '천사 링', 90, 'R'], ['flower', '꽃 화관', 50], ['phones', '헤드폰', 70]]
     .forEach(([id, n, p, r]) => add('hat', id, n, p, r || 'N'));
@@ -265,6 +282,10 @@ const Shop = (() => {
     .forEach(([id, n, p, r]) => add('title', id, n, p, r || 'N'));
   add('title', 't_treasure', '선생님의 보물 1호', null, 'L', { limited: true, tag: '한정판' }); add('title', 't_mvp', '우리 반 MVP', null, 'L', { limited: true, tag: '한정판' });
   add('title', 't_golden', '황금 젓가락', null, 'SR', { limited: true });
+  [['t_pet', '선생님의 애제자', 'R'], ['t_pride', '선생님의 자랑', 'R'], ['t_vitamin', '선생님의 웃음 비타민', 'R'], ['t_chicken', '선생님 몰래 치킨 먹는 중', 'R'],
+   ['t_fav', '선생님의 최애', 'SR'], ['t_secret', '선생님의 비밀 병기', 'SR'], ['t_hero', '선생님의 영웅', 'SR'], ['t_happy', '선생님의 행복', 'SR'],
+   ['t_zero', '선생님이 제일 아끼는 제자', 'L'], ['t_only', '선생님의 하나뿐인 보물', 'L']]
+    .forEach(([id, n, r]) => add('title', id, n, null, r, { limited: true, tag: '한정판' }));
   // 방
   [['w_blue', '하늘색 물방울 벽지', 40], ['w_pink', '분홍 하트 벽지', 40], ['w_green', '초록 줄무늬 벽지', 40], ['w_night', '별밤 벽지', 80, 'R']].forEach(([id, n, p, r]) => add('wall', id, n, p, r || 'N'));
   [['f_check', '체크 타일 바닥', 40], ['f_grass', '잔디 바닥', 50], ['f_rug', '분홍 카펫', 60]].forEach(([id, n, p, r]) => add('floor', id, n, p, r || 'N'));
@@ -285,7 +306,8 @@ const Shop = (() => {
 const Acct = (() => {
   const LK = 'ybg_acct';
   const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 } };
-  const DEF_DAILY = 200;
+  const DEF_DAILY = 200, DEF_GACHA = 50;
+  const GACHA = { rate: { R: 60, SR: 30, L: 10 }, refund: { R: 15, SR: 35, L: 70 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
   const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
   const nameKey = n => encodeURIComponent(String(n)).replace(/\./g, '%2E');
   const pad = n => String(n).padStart(2, '0');
@@ -323,8 +345,8 @@ const Acct = (() => {
   }
   function loadRules() {
     if (rulesP) return rulesP;
-    rulesP = (async () => { const def = { rules: DEF_RULES, daily: DEF_DAILY }; if (!remote()) return def;
-      try { const snap = await withTO((await dbRef('config/coin')).once('value'), 6000), v = snap.val() || {}; return { rules: Object.assign({}, DEF_RULES, v.rules || {}), daily: +v.daily > 0 ? +v.daily : DEF_DAILY }; } catch (e) { return def; } })();
+    rulesP = (async () => { const def = { rules: DEF_RULES, daily: DEF_DAILY, gacha: DEF_GACHA }; if (!remote()) return def;
+      try { const snap = await withTO((await dbRef('config/coin')).once('value'), 6000), v = snap.val() || {}; return { rules: Object.assign({}, DEF_RULES, v.rules || {}), daily: +v.daily > 0 ? +v.daily : DEF_DAILY, gacha: +v.gacha > 0 ? +v.gacha : DEF_GACHA }; } catch (e) { return def; } })();
     return rulesP;
   }
   // 이름 + 비밀번호로 들어가기(없으면 새로 만들기). cfg = 새 계정이면 쓸 캐릭터 모양
@@ -386,6 +408,23 @@ const Acct = (() => {
     cache = Object.assign({}, cache, { coins: r.coins, owned: r.owned }); saveCache(); return { ok: true, coins: cache.coins };
   }
   // 입기/쓰기/꾸미기. id 가 null 이면 벗기
+  // 랜덤 뽑기: 한정판(펫·칭호·벽 장식) 중에서 확률대로 하나. 이미 가진 거면 코인을 일부 돌려줘요
+  const gachaPool = () => Shop.all.filter(x => x.limited);
+  function gachaRoll() {
+    const rt = GACHA.rate, tot = rt.R + rt.SR + rt.L; let r = Math.random() * tot, rare = r < rt.L ? 'L' : r < rt.L + rt.SR ? 'SR' : 'R';
+    let pool = gachaPool().filter(x => x.rare === rare); if (!pool.length) pool = gachaPool();
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  async function gacha() {
+    if (!me()) return { ok: false, err: '먼저 로그인해요!' };
+    const R = await loadRules(), cost = R.gacha, it = gachaRoll(), key = ownKey(it.cat, it.id), back = GACHA.refund[it.rare] || 0; let dup = false;
+    const step = rec => { if (!rec || (rec.coins || 0) < cost) return null; const r = Object.assign({}, rec); r.coins = rec.coins - cost; r.owned = Object.assign({}, rec.owned || {}); dup = !!r.owned[key];
+      if (dup) r.coins += back; else r.owned[key] = 1; return r; };
+    let r; try { if (remote()) { const ref = await dbRef('players/' + nameKey(cache.name)); r = await tx(ref, cur => step(cur)); } else r = step(cache); } catch (e) { return { ok: false, err: '서버에 연결하지 못했어요. 다시 해 봐요!' }; }
+    if (!r) return { ok: false, err: cache && cache.coins < cost ? '코인이 모자라요! (뽑기 ' + cost + '코인)' : '뽑지 못했어요. 다시 해 봐요!' };
+    cache = { name: cache.name, pinh: cache.pinh, coins: r.coins, owned: r.owned, room: r.room || cache.room || {}, day: r.day || cache.day, dayCoins: r.dayCoins || 0 }; saveCache();
+    return { ok: true, item: it, dup, back: dup ? back : 0, coins: cache.coins, cost };
+  }
   async function equip(cat, id) {
     if (!me()) return false; const p = profile(); if (!p) return false;
     if (id && !owns(cat, id) && !(Shop.find(id, cat) || {}).free) return false;
@@ -400,7 +439,7 @@ const Acct = (() => {
     if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); await withTO(ref.update({ cfg })); } catch (e) {} }
   }
   function logout() { cache = null; try { localStorage.removeItem(LK); localStorage.removeItem('ybg_profile'); } catch (e) {} }
-  return { COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
+  return { gacha, gachaPool, GACHA, DEF_GACHA, COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
 })();
 
 /* ===== 전체 화면 버튼 (모든 게임) : 나가기 버튼 옆에 자동으로 생겨요 ===== */
@@ -428,5 +467,49 @@ const Acct = (() => {
     b.onclick = () => { try { if (fsEl()) exit.call(document); else { const p = req.call(de); if (p && p.catch) p.catch(() => {}); } } catch (e) {} b.blur(); };
     document.addEventListener('fullscreenchange', paint); document.addEventListener('webkitfullscreenchange', paint); paint();
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+/* ===== 게임 잠금: 선생님이 풀어 줄 때만 게임을 할 수 있어요 (config/lock = { until: 풀려 있는 마감 시각 }) ===== */
+const Lock = (() => {
+  let off = 0; const subs = [];
+  const isRemote = () => typeof Acct !== 'undefined' && Acct.remote();
+  const withTO = (p, ms) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
+  const now = () => Date.now() + off;
+  let until = null, ready = false, errored = false;
+  const locked = () => !(until > now());
+  async function start() {
+    if (!isRemote()) { ready = true; return; }
+    try { const db = await withTO(Net.db(), 9000);
+      try { off = (await withTO(db.ref('.info/serverTimeOffset').once('value'), 3000)).val() || 0; } catch (e) {}
+      db.ref('config/lock').on('value', snap => { const v = snap.val(); until = v && +v.until > 0 ? +v.until : 0; ready = true; errored = false; subs.forEach(f => f()); }, () => { errored = true; ready = true; subs.forEach(f => f()); });
+      setInterval(() => subs.forEach(f => f()), 5000);
+    } catch (e) { errored = true; ready = true; subs.forEach(f => f()); }
+  }
+  const sub = f => { subs.push(f); if (ready) f(); };
+  const info = () => ({ ready, locked: ready && !errored && locked(), errored, until, left: until > now() ? until - now() : 0 });
+  async function set(minutes) { // minutes: 0 = 잠그기, 숫자 = 그 분 동안 풀기, Infinity = 직접 잠글 때까지
+    const db = await withTO(Net.db(), 9000), u = minutes > 0 ? (isFinite(minutes) ? now() + minutes * 60000 : 4102444800000) : 0;
+    await withTO(db.ref('config/lock').set({ until: u }), 8000); return u;
+  }
+  return { start, sub, info, set, now };
+})();
+// 게임 페이지(/games/…)에서는 잠겨 있으면 화면을 덮어요. 연결이 안 되면 게임이 막히지 않게 그냥 열어 줘요.
+(function () {
+  if (!/\/games\//.test(location.pathname)) return;
+  let ov = null, warned = false, to = null;
+  const stopKeys = e => { if (ov) { e.stopPropagation(); e.preventDefault(); } };
+  ['keydown', 'keyup', 'keypress'].forEach(k => window.addEventListener(k, stopKeys, true));
+  function show(msg, sub) {
+    if (!ov) { ov = document.createElement('div'); ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:linear-gradient(#3b2a8c,#1a1244);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:'MyFont',sans-serif;padding:20px;gap:10px"; document.body.appendChild(ov); }
+    ov.innerHTML = "<div style='font-size:90px;line-height:1'>" + (sub ? '🔒' : '⏳') + "</div><div style='font-size:34px'>" + msg + "</div>" + (sub ? "<div style='font-size:20px;opacity:.9'>" + sub + "</div><a href='../../index.html' style='margin-top:14px;background:#ffd23f;color:#5a3320;border:4px solid #5a3320;border-radius:14px;padding:6px 22px;text-decoration:none;font-size:22px'>🏠 홈으로</a>" : "");
+  }
+  function hide() { if (ov) { ov.remove(); ov = null; } }
+  function update() {
+    const i = Lock.info(); if (!i.ready) return;
+    if (i.locked) { clearTimeout(to); show('지금은 게임을 잠가 두었어요', '선생님이 열어 주시면 할 수 있어요!'); warned = false; }
+    else { clearTimeout(to); hide(); if (!i.errored && i.left > 0 && i.left < 62000 && !warned) { warned = true; Acct.toast('⏰ 1분 뒤에 게임이 잠겨요! 마무리해요', 6000); } if (i.left > 70000) warned = false; }
+  }
+  function init() { if (!Acct.remote()) return; show('게임을 열고 있어요…'); to = setTimeout(hide, 9000); Lock.sub(update); Lock.start(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

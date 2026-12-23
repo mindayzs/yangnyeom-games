@@ -37,6 +37,17 @@ small{color:#8a6a50}
 <main>
   <div class="panel gate" id="gate">비밀번호를 확인하고 있어요…</div>
   <div id="app" hidden>
+    <div class="panel" id="lockPanel">
+      <h2>🔐 게임 잠금</h2>
+      <div id="lockSt" style="font-size:22px;margin-bottom:6px">확인 중…</div>
+      <div class="bar">
+        <button class="btn g" data-open="20">🔓 20분 풀기</button><button class="btn g" data-open="40">🔓 40분 풀기</button><button class="btn g" data-open="60">🔓 1시간 풀기</button>
+        <button class="btn g" data-open="inf">🔓 잠글 때까지 풀기</button>
+        <input type="number" id="lkMin" min="1" value="30" style="width:70px"> 분 <button class="btn s" id="lkCustom">풀기</button>
+        <button class="btn r" id="lkLock">🔒 지금 잠그기</button>
+      </div>
+      <small>잠겨 있으면 모든 게임 화면이 "선생님이 열어 주시면 할 수 있어요"로 가려져요. 마이룸·상점·뽑기는 잠금과 상관없이 열려 있어요. 시간이 다 되기 1분 전에 학생 화면에 알림이 떠요.</small>
+    </div>
     <div class="panel">
       <h2>👩‍🏫 코인 · 선물 주기</h2>
       <div class="bar">
@@ -60,7 +71,7 @@ small{color:#8a6a50}
       <h2>⚙️ 코인 규칙</h2>
       <small>게임 점수 ÷ "점수 몇 점당 1코인" = 받는 코인. 한 판 최대와 하루 최대를 넘으면 더 못 받아요.</small>
       <table class="rules" id="rt" style="margin-top:6px"><thead><tr><th>게임</th><th>점수 몇 점당 1코인</th><th>한 판 최대 코인</th></tr></thead><tbody></tbody></table>
-      <div class="bar" style="margin-top:8px">하루 최대 코인 <input type="number" id="daily" min="10" step="10"> <button class="btn g" id="saveRules">💾 규칙 저장</button> <button class="btn s" id="resetRules">기본값으로</button></div>
+      <div class="bar" style="margin-top:8px">하루 최대 코인 <input type="number" id="daily" min="10" step="10"> &nbsp; 🎰 뽑기 1번 <input type="number" id="gachaCost" min="1" step="5"> 코인 <button class="btn g" id="saveRules">💾 규칙 저장</button> <button class="btn s" id="resetRules">기본값으로</button></div>
     </div>
   </div>
 </main>
@@ -116,19 +127,32 @@ const RULEKEYS = Object.keys(GAMES);
 async function loadRules() {
   const R = await Acct.loadRules(); const T = $('rt').querySelector('tbody');
   T.innerHTML = RULEKEYS.map(g => `<tr><td class="n">${GAMES[g]}</td><td><input type="number" min="1" data-g="${g}" data-f="div" value="${(R.rules[g] || Acct.DEF_RULES[g]).div}"></td><td><input type="number" min="1" data-g="${g}" data-f="max" value="${(R.rules[g] || Acct.DEF_RULES[g]).max}"></td></tr>`).join('');
-  $('daily').value = R.daily;
+  $('daily').value = R.daily; $('gachaCost').value = R.gacha;
 }
 async function saveRules() {
   const rules = {}; document.querySelectorAll('#rt input').forEach(i => { const g = i.dataset.g; rules[g] = rules[g] || {}; rules[g][i.dataset.f] = Math.max(1, Math.floor(+i.value) || 1); });
-  const daily = Math.max(10, Math.floor(+$('daily').value) || 200);
-  try { await withTO((await dbRef('config/coin')).set({ rules, daily })); say('💾 코인 규칙을 저장했어요! (학생들 다음 게임부터 적용)', true); } catch (e) { say('저장하지 못했어요. Firebase 규칙에 config 가 있는지 확인해요.'); }
+  const daily = Math.max(10, Math.floor(+$('daily').value) || 200), gacha = Math.max(1, Math.floor(+$('gachaCost').value) || 50);
+  try { await withTO((await dbRef('config/coin')).set({ rules, daily, gacha })); say('💾 코인 규칙을 저장했어요! (학생들 다음 게임부터 적용)', true); } catch (e) { say('저장하지 못했어요. Firebase 규칙에 config 가 있는지 확인해요.'); }
+}
+function lockPaint() {
+  const i = Lock.info(); if (!i.ready) return;
+  const e = $('lockSt'), mins = Math.ceil(i.left / 60000);
+  if (i.errored) e.innerHTML = '⚠️ 잠금 상태를 읽지 못했어요 (Firebase 규칙에 config 가 있는지 확인)';
+  else if (i.locked) e.innerHTML = '🔒 <b>지금은 잠겨 있어요</b> (학생들은 게임을 못 해요)';
+  else e.innerHTML = '🔓 <b>게임이 열려 있어요</b> ' + (i.until > 4000000000000 ? '— 선생님이 잠글 때까지' : '— ' + mins + '분 남았어요');
+}
+async function setLock(m) { try { await Lock.set(m); say(m > 0 ? '🔓 게임을 열었어요!' : '🔒 게임을 잠갔어요!', true); } catch (e) { say('잠금을 바꾸지 못했어요. 인터넷과 Firebase 규칙(config)을 확인해요.'); } }
+function initLock() {
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => setLock(b.dataset.open === 'inf' ? Infinity : +b.dataset.open));
+  $('lkCustom').onclick = () => setLock(Math.max(1, +$('lkMin').value || 30)); $('lkLock').onclick = () => setLock(0);
+  Lock.sub(lockPaint); Lock.start();
 }
 function init() {
   $('gift').innerHTML = Shop.CATS.map(([c, n]) => `<optgroup label="${n}">` + Shop.list(c).map(it => `<option value="${c}|${it.id}">${esc(it.name)}${it.limited ? ' ⭐한정판' : ''}</option>`).join('') + '</optgroup>').join('');
   $('all').onclick = () => { players.forEach(p => sel.add(p.k)); paint(); }; $('none').onclick = () => { sel.clear(); paint(); };
   $('give').onclick = () => giveCoins(1); $('take').onclick = () => giveCoins(-1); $('giftBtn').onclick = gift; $('reload').onclick = load;
   $('saveRules').onclick = saveRules; $('resetRules').onclick = async () => { try { await withTO((await dbRef('config/coin')).remove()); } catch (e) {} location.reload(); };
-  load(); loadRules();
+  load(); loadRules(); initLock();
 }
 gate();
 </script>

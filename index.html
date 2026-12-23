@@ -79,10 +79,12 @@ h1{cursor:pointer}
     <div id="coin" class="coin" hidden>0</div>
     <div id="lock" class="lock" hidden>🔑 이름과 비밀번호를 정하면 <b>코인</b>을 모을 수 있어요!</div>
     <a class="btn g" id="myroom" href="myroom.html" style="display:none;text-decoration:none;margin-bottom:8px">🏠 마이룸 · 상점</a><br>
+    <a class="btn" id="gachaL" href="gacha.html" style="display:none;text-decoration:none;margin-bottom:8px;background:#c77dff;color:#fff">🎰 랜덤 뽑기</a><br>
     <button class="btn" id="edit">✏️ 캐릭터 꾸미기</button>
   </aside>
   <section class="board">
     <h2>🍽️ 오늘의 메뉴</h2>
+    <div id="lockBan" hidden style="margin:0 0 8px;padding:6px 10px;border-radius:12px;border:3px solid #5a3320;font-size:19px;text-align:center"></div>
     <div class="grid" id="grid"></div>
     <p id="err"></p>
   </section>
@@ -120,7 +122,7 @@ function refreshMe() {
   $('#ttl').innerHTML = prof && c.title ? Titles.html(c.title) : '';
   const a = Acct.me(), ok = !!(prof && a);
   $('#coin').hidden = !ok; if (ok) $('#coin').innerHTML = Acct.COIN + ' ' + a.coins;
-  $('#myroom').style.display = ok ? 'inline-block' : 'none';
+  $('#myroom').style.display = ok ? 'inline-block' : 'none'; $('#gachaL').style.display = ok ? 'inline-block' : 'none';
   $('#lock').hidden = !prof || ok;
 }
 setInterval(() => { petT += .1; if (prof && prof.cfg.pet) refreshMe(); }, 100);
@@ -192,6 +194,11 @@ document.querySelectorAll('#title [data-t]').forEach(el => {
 });
 $('#title').onclick = () => document.querySelectorAll('#title .ch').forEach((c, i) =>
   c.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-20px) scale(1.25)' }, { transform: 'translateY(0)' }], { duration: 450, delay: i * 35 }));
+
+// 게임 잠금 안내 (선생님이 열어 줄 때만 게임을 할 수 있어요)
+if (Acct.remote()) { Lock.sub(() => { const i = Lock.info(), b = document.getElementById('lockBan'); if (!i.ready || i.errored) { b.hidden = true; return; } b.hidden = false;
+  if (i.locked) { b.style.background = '#e6d2ff'; b.innerHTML = '🔒 지금은 게임이 잠겨 있어요. 선생님이 열어 주시면 할 수 있어요! (마이룸·상점·뽑기는 언제든 OK)'; }
+  else { b.style.background = '#d8f5df'; b.innerHTML = '🔓 게임 시간이에요! ' + (i.until > 4000000000000 ? '' : '(' + Math.ceil(i.left / 60000) + '분 남았어요)'); } }); Lock.start(); }
 </script>
 </body>
 </html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>랜덤 뽑기</title>
+<style>
+@font-face{font-family:'MyFont';src:url('fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--b:#5a3320;--c:#fff4dc;--y:#ffd23f;--r:#ff5a4f;--g:#3fb97a}
+*{box-sizing:border-box}
+body{margin:0;font-family:'MyFont',sans-serif;color:var(--b);min-height:100vh;background-color:#2a1f5e;
+ background-image:radial-gradient(circle at 20% 10%,#5a3fc0 0,transparent 40%),radial-gradient(circle at 80% 70%,#c0399e 0,transparent 35%)}
+header{background:repeating-linear-gradient(90deg,#ff8a5c 0 40px,#fff 40px 80px);border-bottom:5px solid var(--b);padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header b{background:var(--c);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
+.lnk{background:var(--c);color:var(--b);border:3px solid var(--b);border-radius:10px;padding:2px 10px;text-decoration:none;font-size:16px}
+#coins{background:var(--y);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
+main{max-width:760px;margin:12px auto;padding:0 10px}
+.panel{background:var(--c);border:5px solid var(--b);border-radius:16px;box-shadow:0 6px 0 var(--b);padding:12px;text-align:center;margin-bottom:14px}
+#mach{display:block;width:min(100%,340px);margin:0 auto;image-rendering:pixelated}
+.btn{font-family:inherit;font-size:24px;color:var(--b);background:var(--y);border:4px solid var(--b);border-radius:14px;padding:8px 22px;cursor:pointer;box-shadow:0 5px 0 var(--b);margin:4px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--b)}.btn.g{background:var(--g);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+#msg{min-height:28px;font-size:19px;margin:4px 0}
+.rates{font-size:16px;line-height:1.7}
+.rates span{border:2px solid var(--b);border-radius:8px;padding:0 7px;margin:0 2px;background:#fff}
+.R{background:#cfe3ff!important}.SR{background:#e6d2ff!important}.L{background:#ffe27a!important}
+#col{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;text-align:center}
+.ci{background:#fff;border:3px solid var(--b);border-radius:10px;padding:4px;font-size:14px;line-height:1.25;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ci canvas{image-rendering:pixelated;width:60px;height:60px;background:#cfeaff;border-radius:6px}
+.ci.no canvas{filter:brightness(0);opacity:.55}.ci.no .t{color:#aaa}
+#ov{position:fixed;inset:0;z-index:50;background:rgba(20,10,50,.82);display:none;align-items:center;justify-content:center;padding:14px}
+#ov.on{display:flex}
+#card{background:var(--c);border:6px solid var(--b);border-radius:20px;padding:16px 22px;text-align:center;max-width:420px;width:100%;position:relative;overflow:hidden;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+#card.R{box-shadow:0 0 30px 6px #6aa5ff}#card.SR{box-shadow:0 0 40px 10px #b57bff}#card.L{box-shadow:0 0 50px 14px #ffd23f}
+#rb{font-size:26px;border:3px solid var(--b);border-radius:12px;display:inline-block;padding:0 16px;margin-bottom:6px}
+#rv{display:block;margin:6px auto;image-rendering:pixelated;background:radial-gradient(#fff,#cfeaff);border-radius:14px;border:4px solid var(--b)}
+#rn{font-size:26px;margin:4px 0}#rx{font-size:18px;min-height:24px}
+</style>
+</head>
+<body>
+<header><b>🎰 랜덤 뽑기</b><span id="coins">0</span><a class="lnk" style="margin-left:auto" href="myroom.html">🏠 마이룸</a><a class="lnk" href="index.html">🏠 홈으로</a></header>
+<main>
+  <div class="panel" id="need" hidden style="font-size:20px">먼저 <a href="index.html">홈 화면</a>에서 이름과 비밀번호를 정해요!</div>
+  <div id="app" hidden>
+    <div class="panel">
+      <canvas id="mach" width="240" height="280"></canvas>
+      <div id="msg"></div>
+      <button class="btn g" id="pull">🎰 뽑기!</button>
+      <div class="rates" id="rates"></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin:0 0 4px">📖 뽑기 도감 <span id="cnt"></span></h3>
+      <div id="col"></div>
+    </div>
+  </div>
+</main>
+<div id="ov"><div id="card"><div id="rb"></div><canvas id="rv" width="140" height="140"></canvas><div id="rn"></div><div id="rx"></div>
+  <div><button class="btn" id="again">🎰 한 번 더</button><button class="btn g" id="wear">✨ 바로 꾸미기</button></div><button class="btn" id="close" style="font-size:18px;padding:4px 16px">닫기</button></div></div>
+<script src="firebase-config.js"></script>
+<script src="net.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = i => document.getElementById(i);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const RN = { R: '⭐ 레어', SR: '💜 슈퍼레어', L: '👑 한정판 전설' }, RCOL = { R: '#6aa5ff', SR: '#b57bff', L: '#ffd23f' };
+let busy = false, state = 'idle', st0 = 0, last = null, t0 = performance.now(), cost = 50;
+const CAP = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff', '#ff9f1c', '#ff7eb6', '#7ad7f0'];
+// ---------- 뽑기 기계 그림 ----------
+function drawMachine(t) {
+  const c = $('mach').getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 240, 280);
+  const k = state === 'shake' ? (t - st0) : 0, sh = state === 'shake' ? Math.round(Math.sin(t * 60) * 3) : 0;
+  c.save(); c.translate(sh, 0);
+  // 몸통
+  c.fillStyle = '#5a3320'; c.fillRect(30, 150, 180, 120); c.fillStyle = '#ff5a4f'; c.fillRect(36, 156, 168, 108); c.fillStyle = '#ff8a7f'; c.fillRect(36, 156, 168, 10);
+  c.fillStyle = '#5a3320'; c.fillRect(56, 268, 24, 8); c.fillRect(160, 268, 24, 8);
+  // 간판
+  c.fillStyle = '#5a3320'; c.fillRect(60, 168, 120, 30); c.fillStyle = '#ffd23f'; c.fillRect(64, 172, 112, 22);
+  c.fillStyle = '#5a3320'; c.font = "16px 'MyFont'"; c.textAlign = 'center'; c.fillText('양념반 뽑기', 120, 189);
+  // 손잡이
+  c.fillStyle = '#5a3320'; c.beginPath(); c.arc(120, 222, 22, 0, 7); c.fill(); c.fillStyle = '#fff4dc'; c.beginPath(); c.arc(120, 222, 18, 0, 7); c.fill();
+  const ang = state === 'shake' ? k * 9 : 0; c.save(); c.translate(120, 222); c.rotate(ang); c.fillStyle = '#5a3320'; c.fillRect(-16, -4, 32, 8); c.fillStyle = '#ffd23f'; c.fillRect(-16, -3, 32, 6); c.fillStyle = '#ff5a4f'; c.beginPath(); c.arc(16, 0, 5, 0, 7); c.fill(); c.restore();
+  // 출구
+  c.fillStyle = '#5a3320'; c.fillRect(176 - 26, 232, 0, 0); c.fillRect(150, 236, 44, 26); c.fillStyle = '#2a1a12'; c.fillRect(154, 240, 36, 18);
+  // 유리 돔
+  c.fillStyle = '#5a3320'; c.beginPath(); c.arc(120, 100, 84, Math.PI, 0); c.lineTo(204, 150); c.lineTo(36, 150); c.fill();
+  c.fillStyle = '#d9f1ff'; c.beginPath(); c.arc(120, 100, 78, Math.PI, 0); c.lineTo(198, 146); c.lineTo(42, 146); c.fill();
+  c.save(); c.beginPath(); c.arc(120, 100, 78, Math.PI, 0); c.lineTo(198, 146); c.lineTo(42, 146); c.clip();
+  const jump = state === 'shake' ? 16 : 3, sp = state === 'shake' ? 14 : 2;
+  for (let i = 0; i < 16; i++) { const px = 60 + (i * 37 % 120), py = 128 - (i % 4) * 22 - Math.abs(Math.sin(t * sp + i)) * jump; capsule(c, px, py, CAP[i % CAP.length], 9); }
+  c.restore();
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(54, 60, 8, 40); c.fillRect(66, 46, 6, 10);
+  // 떨어지는 캡슐
+  if (state === 'drop') { const q = Math.min(1, (t - st0) / .6); capsule(c, 172, 205 + q * 40 - Math.sin(q * 3.14) * 6, last ? RCOL[last.rare] : '#fff', 12); }
+  c.restore();
+}
+function capsule(c, x, y, col, r) { c.fillStyle = '#5a3320'; c.beginPath(); c.arc(x, y, r + 2, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r, y - 1, r * 2, 3); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(x - r * .5, y - r * .6, 3, 3); }
+function frame() {
+  const t = (performance.now() - t0) / 1000;
+  if (state === 'shake' && t - st0 > 1.5) { state = 'drop'; st0 = t; }
+  else if (state === 'drop' && t - st0 > .7) { state = 'idle'; reveal(); }
+  drawMachine(t); drawReveal(t); requestAnimationFrame(frame);
+}
+// ---------- 결과 ----------
+function drawItem(cv, it, t, big) {
+  const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
+  if (it.cat === 'pet') { const s = Math.floor(cv.width / 15); Pets.draw(c, it.id, Math.round((cv.width - 12 * s) / 2), Math.round(cv.height / 2 - 6 * s + s), s, t); }
+}
+function paintCoins() { const a = Acct.me(); $('coins').innerHTML = Acct.COIN + ' ' + (a ? a.coins : 0); $('pull').innerHTML = '🎰 뽑기! (' + Acct.COIN + ' ' + cost + ')'; $('pull').disabled = busy || !a || a.coins < cost; }
+function drawReveal(t) { if ($('ov').classList.contains('on') && last && last.cat === 'pet') drawItem($('rv'), last, t); }
+function reveal() {
+  const it = last, ov = $('ov'), card = $('card'); card.className = it.rare; card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  $('rb').textContent = RN[it.rare]; $('rb').style.background = RCOL[it.rare];
+  const isPet = it.cat === 'pet'; $('rv').style.display = isPet ? 'block' : 'none';
+  let name = esc(it.name); if (it.cat === 'title') name = Titles.html(it.id).replace('font-size:.8em', 'font-size:1em'); else if (it.cat === 'decoW') name = '🖼 ' + name;
+  $('rn').innerHTML = name;
+  $('rx').innerHTML = res.dup ? `이미 가지고 있어요! 대신 ${Acct.COIN} <b>${res.back}</b>코인을 돌려받았어요` : '🎉 <b>새로 얻었어요!</b> 보관함에 들어갔어요';
+  $('wear').style.display = res.dup ? 'none' : 'inline-block'; $('wear').disabled = false; $('wear').textContent = it.cat === 'decoW' ? '✨ 방에 걸기' : '✨ 바로 입기';
+  ov.classList.add('on'); busy = false; paintCoins(); collection(); $('again').disabled = Acct.me().coins < cost;
+  $('msg').textContent = '';
+}
+let res = null;
+async function pull() {
+  if (busy) return; const a = Acct.me(); if (!a) return;
+  if (a.coins < cost) { $('msg').textContent = '코인이 모자라요! 게임을 하면 모을 수 있어요 🪙'; return; }
+  busy = true; $('pull').disabled = true; $('msg').textContent = '뽑는 중… 두근두근!';
+  const r = await Acct.gacha();
+  if (!r.ok) { busy = false; $('msg').textContent = r.err; paintCoins(); return; }
+  res = r; last = r.item; state = 'shake'; st0 = (performance.now() - t0) / 1000; paintCoins();
+}
+$('pull').onclick = pull; $('again').onclick = () => { $('ov').classList.remove('on'); pull(); }; $('close').onclick = () => $('ov').classList.remove('on');
+$('wear').onclick = async () => { if (!last) return; $('wear').disabled = true; const r = await Acct.equip(last.cat, last.id); $('wear').textContent = r === false ? '못 입었어요' : '입었어요! ✔'; };
+// ---------- 도감 ----------
+function collection() {
+  const pool = Acct.gachaPool().slice().sort((a, b) => ['R', 'SR', 'L'].indexOf(a.rare) - ['R', 'SR', 'L'].indexOf(b.rare)); let n = 0;
+  $('col').innerHTML = pool.map(it => { const own = Acct.owns(it.cat, it.id); if (own) n++;
+    const lab = `<div class="t">${own ? esc(it.name) : '???'}</div><div><span style="border:2px solid #5a3320;border-radius:6px;padding:0 4px;font-size:12px" class="${it.rare}">${it.rare === 'L' ? '전설' : it.rare === 'SR' ? '슈퍼레어' : '레어'}</span></div>`;
+    return `<div class="ci${own ? '' : ' no'}" data-id="${it.id}" data-cat="${it.cat}">${it.cat === 'pet' ? '<canvas width="60" height="60"></canvas>' : `<div style="font-size:30px">${it.cat === 'title' ? '🏷' : '🖼'}</div>`}${lab}</div>`; }).join('');
+  $('col').querySelectorAll('.ci').forEach(d => { if (d.dataset.cat === 'pet') { const cv = d.querySelector('canvas'), c = cv.getContext('2d'); c.imageSmoothingEnabled = false; Pets.draw(c, d.dataset.id, 6, 10, 4, 0); } });
+  $('cnt').textContent = `(${n}/${pool.length})`;
+}
+function paintRates() { const G = Acct.GACHA.rate; $('rates').innerHTML = `확률: <span class="R">⭐ 레어 ${G.R}%</span><span class="SR">💜 슈퍼레어 ${G.SR}%</span><span class="L">👑 전설 ${G.L}%</span><br><small>겹치면 코인을 조금 돌려줘요 (레어 ${Acct.GACHA.refund.R} · 슈퍼레어 ${Acct.GACHA.refund.SR} · 전설 ${Acct.GACHA.refund.L})</small>`; }
+(async function () {
+  if (!Avatar.load() || !Acct.me()) { $('need').hidden = false; $('coins').textContent = ''; return; }
+  $('app').hidden = false; paintRates(); collection(); paintCoins(); requestAnimationFrame(frame);
+  const g = await Acct.refresh(); if (g && g.gone) { Acct.logout(); location.href = 'index.html'; return; }
+  try { cost = (await Acct.loadRules()).gacha; } catch (e) {} paintCoins(); collection();
+})();
+</script>
+</body>
+</html>
