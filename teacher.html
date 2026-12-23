@@ -68,6 +68,12 @@ small{color:#8a6a50}
       <small>비밀번호를 잊은 친구는 "비밀번호 초기화"를 눌러 주세요. 그 친구가 같은 이름으로 다시 들어오면 새 비밀번호를 정할 수 있어요.</small>
     </div>
     <div class="panel">
+      <h2>🏆 명예의 전당 관리 <button class="btn s" id="hofReload">🔄 불러오기</button></h2>
+      <small>게임별 기록에서 이름을 지울 수 있어요. 지우면 우리 반 전체 순위에서 바로 사라져요.</small>
+      <div class="bar" style="margin-top:8px">이름으로 모든 게임에서 한꺼번에 지우기: <select id="hofName"></select> <button class="btn r" id="hofAll">🗑 이 학생 기록 전부 지우기</button></div>
+      <div id="hofList" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
       <h2>⚙️ 코인 규칙</h2>
       <small>게임 점수 ÷ "점수 몇 점당 1코인" = 받는 코인. 한 판 최대와 하루 최대를 넘으면 더 못 받아요.</small>
       <table class="rules" id="rt" style="margin-top:6px"><thead><tr><th>게임</th><th>점수 몇 점당 1코인</th><th>한 판 최대 코인</th></tr></thead><tbody></tbody></table>
@@ -142,6 +148,31 @@ function lockPaint() {
   else e.innerHTML = '🔓 <b>게임이 열려 있어요</b> ' + (i.until > 4000000000000 ? '— 선생님이 잠글 때까지' : '— ' + mins + '분 남았어요');
 }
 async function setLock(m) { try { await Lock.set(m); say(m > 0 ? '🔓 게임을 열었어요!' : '🔒 게임을 잠갔어요!', true); } catch (e) { say('잠금을 바꾸지 못했어요. 인터넷과 Firebase 규칙(config)을 확인해요.'); } }
+
+// ---- 명예의 전당 관리 ----
+const HOFN = { runner: '🏃 치킨 허들 달리기', 'hidden-easy': '🔍 숨은그림 쉬움', 'hidden-normal': '🔍 숨은그림 보통', 'hidden-hard': '🔍 숨은그림 어려움', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', 'schoolescape-class': '🏫 학교 탐방(수업용)', 'schoolescape-fun': '🏫 학교 탐방(놀이용)', mole: '🔨 두더지 잡기' };
+let HOF = {};
+async function loadHof() {
+  try {
+    const snap = await withTO((await dbRef('scores')).once('value')); HOF = snap.val() || {};
+    const names = new Set(); Object.values(HOF).forEach(g => Object.values(g || {}).forEach(e => e && e.name && names.add(e.name)));
+    $('hofName').innerHTML = [...names].sort().map(n => '<option>' + esc(n) + '</option>').join('') || '<option value="">(기록 없음)</option>';
+    const gs = Object.keys(HOF).sort();
+    $('hofList').innerHTML = gs.length ? gs.map(g => {
+      const rows = Object.keys(HOF[g] || {}).map(k => Object.assign({ k }, HOF[g][k])).sort((a, b) => b.score - a.score);
+      return '<details style="margin:4px 0"><summary style="cursor:pointer;font-size:18px">' + esc(HOFN[g] || g) + ' (' + rows.length + '명)</summary>' +
+        '<div style="margin:4px 0 4px 14px">' + rows.map(r => '<div style="display:flex;gap:8px;align-items:center;margin:2px 0"><span style="min-width:120px">' + esc(r.name) + '</span><b style="min-width:70px">' + r.score + '점</b><button class="btn s" data-hd="' + esc(g) + '|' + esc(r.k) + '">지우기</button></div>').join('') +
+        '<button class="btn r" data-hw="' + esc(g) + '" style="margin-top:6px">이 게임 기록 전체 비우기</button></div></details>'; }).join('') : '기록이 아직 없어요.';
+    $('hofList').querySelectorAll('[data-hd]').forEach(b => b.onclick = async () => { const [g, k] = b.dataset.hd.split('|'); if (!confirm((HOF[g][k].name) + ' 기록을 지울까요?')) return; try { await (await dbRef('scores/' + g + '/' + k)).remove(); say('지웠어요!', true); loadHof(); } catch (e) { say('지우지 못했어요. 인터넷을 확인해요.'); } });
+    $('hofList').querySelectorAll('[data-hw]').forEach(b => b.onclick = async () => { const g = b.dataset.hw; if (!confirm((HOFN[g] || g) + ' 기록을 모두 지울까요? (되돌릴 수 없어요)')) return; try { await (await dbRef('scores/' + g)).remove(); say('비웠어요!', true); loadHof(); } catch (e) { say('지우지 못했어요.'); } });
+  } catch (e) { $('hofList').textContent = '기록을 불러오지 못했어요.'; }
+}
+$('hofReload').onclick = loadHof;
+$('hofAll').onclick = async () => {
+  const n = $('hofName').value; if (!n) return; if (!confirm(n + ' 학생의 기록을 모든 게임에서 지울까요?')) return;
+  try { const u = {}; Object.keys(HOF).forEach(g => Object.keys(HOF[g] || {}).forEach(k => { if (HOF[g][k] && HOF[g][k].name === n) u['scores/' + g + '/' + k] = null; }));
+    await (await dbRef('/')).update(u); say(n + ' 기록을 모두 지웠어요!', true); loadHof(); } catch (e) { say('지우지 못했어요.'); }
+};
 function initLock() {
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => setLock(b.dataset.open === 'inf' ? Infinity : +b.dataset.open));
   $('lkCustom').onclick = () => setLock(Math.max(1, +$('lkMin').value || 30)); $('lkLock').onclick = () => setLock(0);
@@ -152,7 +183,7 @@ function init() {
   $('all').onclick = () => { players.forEach(p => sel.add(p.k)); paint(); }; $('none').onclick = () => { sel.clear(); paint(); };
   $('give').onclick = () => giveCoins(1); $('take').onclick = () => giveCoins(-1); $('giftBtn').onclick = gift; $('reload').onclick = load;
   $('saveRules').onclick = saveRules; $('resetRules').onclick = async () => { try { await withTO((await dbRef('config/coin')).remove()); } catch (e) {} location.reload(); };
-  load(); loadRules(); initLock();
+  load(); loadRules(); initLock(); loadHof();
 }
 gate();
 </script>
