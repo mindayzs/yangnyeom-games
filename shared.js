@@ -95,6 +95,10 @@ const Scores = (() => {
     const a = await remoteAll(g);
     return { isBest: !!committed, rank: a.findIndex(x => x.k === k) + 1 };
   }
+  // 점수 대신 '시간·차이' 처럼 보여 주고 싶은 게임용 (점수는 클수록 좋게 저장하고, 보이는 글자만 바꿔요)
+  const FMT = { chickensneak: v => ((600000 - v) / 1000).toFixed(2) + '초', tensec: v => ((20000 - v) / 1000).toFixed(3) + '초 차이' };
+  FMT['tensec-normal'] = FMT['tensec-hard'] = FMT.tensec;
+  const label = (g, v) => FMT[g] ? FMT[g](v) : v + '점';
   const top = (g, n = 10) => all(g).slice(0, n);
   const best = (g, name) => { const e = all(g).find(x => x.name === name); return e ? e.score : 0; };
   const clear = g => { try { localStorage.removeItem(key(g)); } catch (e) {} };
@@ -118,7 +122,7 @@ const Scores = (() => {
       const d = new Date(e.date || 0), me = e.name === myName;
       return `<div style="display:flex;align-items:center;gap:8px;margin:3px auto;padding:1px 10px;max-width:340px;color:#5a3320;border:3px solid #5a3320;border-radius:10px;background:${me ? '#fff3b0' : '#fff'}">` +
         `<b style="width:2.3em;text-align:center">${['🥇', '🥈', '🥉'][i] || (i + 1)}</b><canvas data-i="${i}" width="56" height="56" style="width:56px;height:56px;flex:none;background:#bde7ff;border-radius:6px;image-rendering:pixelated"></canvas>` +
-        `<span style="flex:1;min-width:0;text-align:left;overflow:hidden"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${e.cfg && e.cfg.title && typeof Titles !== 'undefined' ? Titles.html(e.cfg.title) : ''}</span><b style="white-space:nowrap">${e.score}점</b><small style="opacity:.6;white-space:nowrap">${d.getMonth() + 1}/${d.getDate()}</small>` +
+        `<span style="flex:1;min-width:0;text-align:left;overflow:hidden"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</span>${e.cfg && e.cfg.title && typeof Titles !== 'undefined' ? Titles.html(e.cfg.title) : ''}</span><b style="white-space:nowrap">${label(g, e.score)}</b><small style="opacity:.6;white-space:nowrap">${d.getMonth() + 1}/${d.getDate()}</small>` +
         (tools ? `<button data-del="${i}" style="border:2px solid #5a3320;border-radius:8px;background:#ffd5d5;cursor:pointer;font-family:MyFont,sans-serif">✕</button>` : '') + `</div>`;
     }).join('') : '<p style="color:#5a3320">아직 기록이 없어요.<br>첫 번째 주인공이 되어 봐요! 🌟</p>';
     const foot = tools
@@ -143,7 +147,7 @@ const Scores = (() => {
     pend.then(() => remoteAll(g)).then(a => { if (el._tk === tok) paint(el, g, myName, n, a, true); })
       .catch(() => { if (el._tk === tok) paint(el, g, myName, n, all(g), false, true); });
   }
-  return { add, top, best, clear, render, shared };
+  return { add, top, best, clear, render, shared, label };
 })();
 
 // =====================================================================
@@ -366,7 +370,7 @@ const Shop = (() => {
 // =====================================================================
 const Acct = (() => {
   const LK = 'ybg_acct';
-  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 } };
+  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 }, chickensneak: { div: 10, max: 30 }, watermelon: { div: 40, max: 30 }, tensec: { div: 10, max: 30 } };
   const DEF_DAILY = 0, DEF_GACHA = 50; // 하루 최대 코인: 0 = 제한 없음
   const GACHA = { rate: { R: 74, SR: 20, L: 5, U: 1 }, refund: { R: 15, SR: 35, L: 70, U: 0 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
   const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
