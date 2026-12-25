@@ -578,19 +578,25 @@ const Lock = (() => {
 (function () {
   if (!/\/games\//.test(location.pathname)) return;
   let ov = null, warned = false, to = null;
-  const stopKeys = e => { if (ov) { e.stopPropagation(); e.preventDefault(); } };
+  const BK = 'ybg_tbypass', BYMIN = 60; // 선생님 인증하면 이 기기에서 60분 동안 잠금을 건너뛰어요 (브라우저 탭을 닫으면 사라져요)
+  const bypassLeft = () => { try { return (+sessionStorage.getItem(BK) || 0) - Date.now(); } catch (e) { return 0; } };
+  const stopKeys = e => { if (ov && !(e.target && e.target.id === 'ybgTpin')) { e.stopPropagation(); e.preventDefault(); } };
   ['keydown', 'keyup', 'keypress'].forEach(k => window.addEventListener(k, stopKeys, true));
   function show(msg, sub) {
+    const key = msg + '|' + (sub || ''); if (ov && ov.dataset.k === key) return;
     if (!ov) { ov = document.createElement('div'); ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:linear-gradient(#3b2a8c,#1a1244);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:'MyFont',sans-serif;padding:20px;gap:10px"; document.body.appendChild(ov); }
-    ov.innerHTML = "<div style='font-size:90px;line-height:1'>" + (sub ? '🔒' : '⏳') + "</div><div style='font-size:34px'>" + msg + "</div>" + (sub ? "<div style='font-size:20px;opacity:.9'>" + sub + "</div><a href='../../index.html' style='margin-top:14px;background:#ffd23f;color:#5a3320;border:4px solid #5a3320;border-radius:14px;padding:6px 22px;text-decoration:none;font-size:22px'>🏠 홈으로</a>" : "");
+    ov.dataset.k = key; ov.innerHTML = "<div style='font-size:90px;line-height:1'>" + (sub ? '🔒' : '⏳') + "</div><div style='font-size:34px'>" + msg + "</div>" + (sub ? "<div style='font-size:20px;opacity:.9'>" + sub + "</div><a href='../../index.html' style='margin-top:14px;background:#ffd23f;color:#5a3320;border:4px solid #5a3320;border-radius:14px;padding:6px 22px;text-decoration:none;font-size:22px'>🏠 홈으로</a>" +
+      "<div style='margin-top:22px;font-size:16px;opacity:.85'>👩‍🏫 선생님이라면?</div><div style='display:flex;gap:6px;align-items:center'><input id='ybgTpin' type='password' placeholder='선생님 비밀번호' autocomplete='off' style='font-family:inherit;font-size:18px;padding:4px 10px;border-radius:10px;border:3px solid #5a3320;width:170px'><button id='ybgTok' style='font-family:inherit;font-size:18px;background:#3fb97a;color:#fff;border:3px solid #5a3320;border-radius:10px;padding:4px 12px;cursor:pointer'>인증</button></div><div id='ybgTmsg' style='min-height:22px;font-size:16px;color:#ffd23f'></div>" : "");
+    if (sub) { const go = () => { const pin = typeof YBG_TEACHER_PIN === 'string' ? YBG_TEACHER_PIN : '', v = ov.querySelector('#ybgTpin').value; if (pin && v === pin) { try { sessionStorage.setItem(BK, String(Date.now() + BYMIN * 60000)); } catch (e) {} update(); } else ov.querySelector('#ybgTmsg').textContent = '비밀번호가 달라요.'; }; ov.querySelector('#ybgTok').onclick = go; ov.querySelector('#ybgTpin').onkeydown = e => { if (e.key === 'Enter') go(); }; }
   }
   function hide() { if (ov) { ov.remove(); ov = null; } }
   function update() {
     const i = Lock.info(); if (!i.ready) return;
+    if ((i.curfew || i.locked) && bypassLeft() > 0) { clearTimeout(to); hide(); return; }
     if (i.curfew) { clearTimeout(to); show('시간이 늦었어요. 게임은 그만~ 🌙', '푹 자고 내일 다시 만나요! (마이룸·상점·뽑기는 볼 수 있어요)'); warned = false; }
     else if (i.locked) { clearTimeout(to); show('지금은 게임을 잠가 두었어요', '선생님이 열어 주시면 할 수 있어요!'); warned = false; }
     else { clearTimeout(to); hide(); if (!i.errored && i.left > 0 && i.left < 62000 && !warned) { warned = true; Acct.toast('⏰ 1분 뒤에 게임이 잠겨요! 마무리해요', 6000); } if (i.left > 70000) warned = false; }
   }
-  function init() { if (!Acct.remote()) return; show('게임을 열고 있어요…'); to = setTimeout(hide, 9000); Lock.sub(update); Lock.start(); }
+  function init() { if (!Acct.remote()) return; show('게임을 열고 있어요…'); to = setTimeout(hide, 9000); Lock.sub(update); Lock.start(); setInterval(update, 5000); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
