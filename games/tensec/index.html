@@ -1,1 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>10초 맞히기</title>
+<style>
+@font-face{font-family:'MyFont';src:url('../../fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--b:#5a3320;--c:#fff4dc;--y:#ffd23f;--r:#ff5a4f;--g:#3fb97a}
+*{box-sizing:border-box}
+body{margin:0;font-family:'MyFont',sans-serif;color:var(--b);min-height:100vh;background-color:#fff8ec;
+ background-image:linear-gradient(90deg,rgba(77,150,255,.16) 50%,transparent 50%),linear-gradient(rgba(77,150,255,.16) 50%,transparent 50%);background-size:56px 56px;-webkit-user-select:none;user-select:none}
+.exit{margin-left:auto;order:9;background:#fff4dc;color:#5a3320;border:3px solid #5a3320;border-radius:10px;padding:2px 10px;text-decoration:none;font-size:15px;white-space:nowrap}
+header{background:repeating-linear-gradient(90deg,#4d96ff 0 40px,#fff 40px 80px);border-bottom:5px solid var(--b);padding:8px 12px;display:flex;align-items:center;gap:10px}
+header b{background:var(--c);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
+#room{background:var(--y);border:4px solid var(--b);border-radius:12px;padding:2px 10px;font-size:18px}
+main{max-width:640px;margin:12px auto;padding:0 10px}
+.panel{background:var(--c);border:5px solid var(--b);border-radius:16px;box-shadow:0 6px 0 var(--b);padding:14px;text-align:center;margin-bottom:12px}
+.btn{font-family:inherit;font-size:20px;color:var(--b);background:var(--y);border:4px solid var(--b);border-radius:12px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 0 var(--b);margin:4px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--b)}.btn.g{background:var(--g);color:#fff}.btn.b{background:#4d96ff;color:#fff}
+input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4px solid var(--b);border-radius:10px;padding:6px;letter-spacing:4px}
+#msg{color:var(--r);min-height:24px;margin:6px 0 0}
+.rule{font-size:16px;line-height:1.7;background:#fff;border:3px dashed var(--b);border-radius:12px;padding:8px;margin-top:10px;font-family:var(--body,'MyFont',sans-serif)}
+.pls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pl{background:#fff;border:4px solid var(--b);border-radius:12px;padding:4px 8px;min-width:90px}.pl.me{background:#fff3b0;border-color:var(--r)}
+.pl canvas{display:block;margin:0 auto;background:#bde7ff;border-radius:8px;image-rendering:pixelated}.pl b{display:block;font-weight:400;font-size:15px}
+#code{font-size:56px;letter-spacing:8px;background:#fff;border:4px dashed var(--b);border-radius:14px;display:inline-block;padding:0 18px}
+.hud{display:flex;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:22px;flex-wrap:wrap}.hud span{background:#fff;border:3px solid var(--b);border-radius:12px;padding:0 12px}
+#disp{font-size:88px;line-height:1.15;background:#1d2b53;color:#7dffb0;border:6px solid var(--b);border-radius:16px;margin:6px 0;letter-spacing:3px;text-shadow:0 0 12px rgba(125,255,176,.6);min-height:112px}
+#disp.hid{color:#ff9aa2;text-shadow:0 0 12px rgba(255,154,162,.6)}
+#stop{width:100%;font-size:36px;padding:22px 10px;background:#ff5a4f;color:#fff;touch-action:manipulation}
+#stop:disabled{background:#bbb;box-shadow:0 4px 0 #888;cursor:default}
+.rk{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;margin:5px 0;flex-wrap:wrap}
+.tb{width:100%;border-collapse:collapse;font-size:18px;margin-top:6px}.tb td,.tb th{border:3px solid var(--b);padding:2px 6px;background:#fff;font-weight:400}.tb th{background:#ffe9a8}
+</style>
+</head>
+<body>
+<header><b>⏱ 10초 맞히기</b><span id="room" hidden></span><a class="exit" id="exit" href="../../index.html">🚪 나가기</a></header>
+<main>
+<section id="s-menu" class="panel">
+  <div style="font-size:22px">안녕, <b id="who"></b>! ⏱</div>
+  <div style="margin:6px 0">혼자 연습하고 명예의 전당에 도전해요!</div>
+  <button class="btn g" id="solo1">🙂 보통 (처음 3초만 보여요)</button><br>
+  <button class="btn b" id="solo2">😎 어려움 (숫자가 바로 사라져요)</button><br>
+  <hr style="border:0;border-top:3px dashed var(--b);margin:10px 0">
+  <button class="btn g" id="mk">🏠 방 만들기 (친구와 대결)</button><br>
+  <input id="cin" inputmode="numeric" maxlength="4" placeholder="0000"><button class="btn" id="jn">🚪 입장하기</button>
+  <div id="msg"></div>
+  <div class="rule">⏱ 시작하면 숫자가 올라가다가 <b>3초 뒤에 사라져요</b> (어려움은 바로 사라져요)!<br>
+  🧠 속으로 세다가, <b>정확히 10초</b>라고 생각할 때 <b>빨간 버튼</b>을 눌러요. (스페이스바도 돼요)<br>
+  🎯 총 <b>3번</b> 해서 <b>평균 차이가 작을수록</b> 1등! 소리 내서 세면 반칙~ 😜<br>
+  👥 친구와 방 코드로 연결하면 모두 같이 시작해서 누가 더 정확한지 겨뤄요 (2~6명)</div>
+  <button class="btn" id="hofb">🏆 명예의 전당 (보통)</button> <button class="btn" id="hofh">🏆 명예의 전당 (어려움)</button>
+  <div id="hofbox" hidden style="margin-top:6px"></div>
+</section>
+<section id="s-lobby" class="panel" hidden>
+  <div>친구들에게 이 방 코드를 알려줘요!</div><div id="code"></div>
+  <h3 style="font-weight:400">👥 모인 친구들 (2~6명)</h3><div class="pls" id="lobbyP"></div>
+  <button class="btn g" id="start" hidden>▶ 게임 시작!</button><div id="wait">방장이 시작하길 기다려요…</div>
+</section>
+<section id="s-play" class="panel" hidden>
+  <div class="hud"><span id="hR">1 / 3 번째</span><span id="hM"></span></div>
+  <div id="disp">0.00</div>
+  <div id="hint" style="min-height:28px;font-size:20px"></div>
+  <button class="btn" id="stop">🛑 지금이야!</button>
+  <div id="res" style="margin-top:8px;font-size:22px"></div>
+  <div id="rp"></div>
+  <button class="btn g" id="next" hidden>다음 ▶</button>
+</section>
+<section id="s-end" class="panel" hidden>
+  <h2 style="font-weight:400;margin:0 0 4px">🏁 끝!</h2>
+  <div id="mine" style="font-size:24px"></div><div id="endmsg" style="min-height:24px"></div>
+  <div id="rank"></div>
+  <button class="btn g" id="again" hidden>🔁 한 번 더!</button>
+  <button class="btn" id="hofb2">🏆 명예의 전당</button>
+  <a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none">🚪 나가기</a>
+  <div id="hofbox2" hidden style="margin-top:6px"></div>
+</section>
+</main>
+<script src="../../firebase-config.js"></script>
+<script src="../../net.js"></script>
+<script src="../../shared.js"></script>
+<script>
+const TARGET = 10000, ROUNDS = 3, MAXP = 6, CAP = 10000;
+const prof = Avatar.load() || { name: '친구', cfg: Avatar.defaults() };
+const $ = i => document.getElementById(i);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const show = n => ['menu', 'lobby', 'play', 'end'].forEach(s => $('s-' + s).hidden = s !== n);
+const note = t => $('msg').textContent = t;
+$('who').textContent = prof.name;
+let ac; function beep(f, d = .1, t = 'sine', v = .13) { try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+const sec = ms => (ms / 1000).toFixed(3);
+const verdict = e => e <= 50 ? '🎯 소름! 거의 정확해요!' : e <= 150 ? '👏 대단해요!' : e <= 400 ? '😊 좋아요!' : e <= 1000 ? '🙂 조금만 더!' : '😅 다시 도전!';
+const how = (ms) => { const d = ms - TARGET; return Math.abs(d) < 1 ? '딱 맞았어요!' : (Math.abs(d) / 1000).toFixed(3) + '초 ' + (d < 0 ? '빨랐어요' : '늦었어요'); };
+const gidOf = hard => hard ? 'tensec-hard' : 'tensec-normal';
 
+// ---------- 한 판(라운드) 진행: 각자 자기 화면에서 ----------
+let L = { mode: 'solo', hard: false, round: 0, errs: [], phase: 'idle', t0: 0, raf: 0, sent: false };
+function startRound(r) {
+  L.round = r; L.phase = 'count'; L.t0 = performance.now() + 3000; L.shown = null;
+  show('play'); $('hR').textContent = r + ' / ' + ROUNDS + ' 번째'; $('hM').textContent = L.hard ? '😎 어려움' : '🙂 보통';
+  $('res').textContent = ''; $('rp').innerHTML = ''; $('next').hidden = true; $('stop').disabled = false; $('stop').hidden = false; $('hint').textContent = ''; $('disp').className = '';
+  cancelAnimationFrame(L.raf); L.raf = requestAnimationFrame(tick);
+}
+function tick() {
+  if (L.phase === 'idle' || L.phase === 'done') return; L.raf = requestAnimationFrame(tick);
+  const tt = (performance.now() - L.t0) / 1000, d = $('disp');
+  if (tt < 0) { d.textContent = '준비 ' + Math.ceil(-tt); d.className = ''; $('hint').textContent = '곧 시작해요… 마음속으로 세어 봐요!'; return; }
+  L.phase = 'run';
+  if (!L.hard && tt < 3) { d.textContent = tt.toFixed(2); d.className = ''; $('hint').textContent = '3초 뒤에 숫자가 사라져요!'; }
+  else { d.textContent = '? ? ?'; d.className = 'hid'; $('hint').textContent = L.hard ? '눈을 감고 10초를 세어 봐요!' : '속으로 세어요… 정확히 10초에 누르기!'; }
+  if (tt * 1000 > TARGET + 6000) press(performance.now());
+}
+function press(now) {
+  if (L.phase !== 'run') return; L.phase = 'done'; cancelAnimationFrame(L.raf);
+  const ms = Math.max(0, Math.round(now - L.t0)), err = Math.min(CAP, Math.abs(ms - TARGET)); L.errs[L.round - 1] = err; beep(520, .12);
+  $('stop').hidden = true; $('disp').className = ''; $('disp').textContent = sec(ms) + '초';
+  $('res').innerHTML = `<b>${how(ms)}</b> (차이 ${sec(err)}초)<br>${verdict(err)}`; $('hint').textContent = '';
+  if (L.mode === 'solo') {
+    const sum = L.errs.reduce((a, b) => a + b, 0);
+    $('rp').innerHTML = '<div style="margin-top:6px">' + L.errs.map((e, i) => `${i + 1}번째 ${sec(e)}초 차이`).join(' · ') + '</div>';
+    if (L.round < ROUNDS) { $('next').hidden = false; $('next').textContent = '다음 (' + (L.round + 1) + '번째) ▶'; $('next').onclick = () => startRound(L.round + 1); }
+    else { $('next').hidden = false; $('next').textContent = '결과 보기 🏁'; $('next').onclick = () => finishAll(); }
+  } else { $('rp').innerHTML = '<div style="margin-top:6px">친구들이 누르길 기다리는 중… ⏳</div>'; sendRes(L.round, err); }
+}
+$('stop').addEventListener('pointerdown', e => { e.preventDefault(); press(performance.now()); });
+window.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !$('s-play').hidden && L.phase === 'run') { e.preventDefault(); press(performance.now()); } });
+
+// ---------- 끝: 기록 ----------
+function finishAll(netRank) {
+  const errs = L.errs.slice(0, ROUNDS), avg = Math.round(errs.reduce((a, b) => a + b, 0) / errs.length), gid = gidOf(L.hard);
+  const sc = Math.max(1, 20000 - Math.min(CAP, avg)); show('end');
+  $('mine').innerHTML = `평균 차이 <b>${sec(avg)}초</b><br><small>${errs.map(e => sec(e)).join(' · ')}</small>`; $('endmsg').textContent = '';
+  const res = Scores.add(gid, { name: prof.name, cfg: prof.cfg, score: sc }); if (res && res.isBest) $('endmsg').textContent = '🎉 내 최고 기록이에요!';
+  Acct.reward('tensec', Math.max(20, Math.round(200 - avg / 10)));
+  $('rank').innerHTML = netRank || ''; $('again').hidden = L.mode === 'net' && !isHost; beep(660, .15); setTimeout(() => beep(880, .2), 150);
+}
+
+// ---------- 친구와 연결 ----------
+let hostApi = null, joinApi = null, isHost = false, me = null, S = null, rejected = false, curKey = '', forceT = null, nextT = null, scoredRun = -1;
+let P = {}, order = [], phase = 'lobby', code = '', round = 0, run = 0;
+function addPlayer(id, name, cfg) { P[id] = { id, name: String(name || '친구').slice(0, 8), cfg: Object.assign(Avatar.defaults(), cfg), errs: [] }; order.push(id); }
+const snapshot = () => ({ phase, code, round, run, players: order.map(i => ({ id: i, name: P[i].name, cfg: P[i].cfg, errs: P[i].errs })) });
+function broadcast() { const s = snapshot(); if (hostApi) hostApi.sendAll({ t: 'state', s }); render(s); }
+function hostRoom() {
+  hostApi = Net.host({ prefix: 'ybgten-',
+    onReady: c => { code = c; isHost = true; me = 'host'; L.mode = 'net'; addPlayer('host', prof.name, prof.cfg); broadcast(); },
+    onJoin: (id, h) => { if (phase !== 'lobby' || order.length >= MAXP) { hostApi.sendTo(id, { t: 'full' }); hostApi.kick(id); return; } addPlayer(id, h && h.name, h && h.cfg); broadcast(); },
+    onMsg: (id, d) => { const p = P[id]; if (!p || !d || phase !== 'round') return; if (d.t === 'res' && d.r === round && p.errs[round - 1] == null) { p.errs[round - 1] = Math.min(CAP, Math.max(0, d.e | 0)); checkRound(); } },
+    onLeave: id => { if (P[id]) { delete P[id]; order = order.filter(x => x !== id); if (phase === 'round') checkRound(); else broadcast(); } },
+    onError: e => note('연결 오류: ' + e) });
+}
+function startRoundNet() { phase = 'round'; clearTimeout(forceT); forceT = setTimeout(() => { order.forEach(i => { if (P[i].errs[round - 1] == null) P[i].errs[round - 1] = CAP; }); checkRound(); }, 3000 + TARGET + 8000); broadcast(); }
+function checkRound() { if (order.every(i => P[i].errs[round - 1] != null)) { clearTimeout(forceT); if (round >= ROUNDS) { phase = 'end'; broadcast(); } else { phase = 'between'; broadcast(); clearTimeout(nextT); nextT = setTimeout(() => { round++; startRoundNet(); }, 5000); } } else broadcast(); }
+function joinRoom(c) {
+  joinApi = Net.join({ prefix: 'ybgten-', code: c, hello: { name: prof.name, cfg: prof.cfg },
+    onOpen: id => { me = id; L.mode = 'net'; },
+    onMsg: d => { if (d.t === 'state') render(d.s); if (d.t === 'full') { rejected = true; note('방이 가득 찼거나 이미 시작했어요.'); } },
+    onClose: () => { if (rejected) { joinApi = null; return; } alert('방장이 나갔어요. 처음 화면으로 돌아가요.'); location.reload(); },
+    onError: (k, t) => note(t) });
+}
+function sendRes(r, e) { if (isHost) { const p = P.host; if (p && phase === 'round' && p.errs[r - 1] == null) { p.errs[r - 1] = e; checkRound(); } } else if (joinApi) joinApi.send({ t: 'res', r, e }); }
+const totalOf = p => p.errs.reduce((a, b) => a + (b == null ? 0 : b), 0);
+function table(s, upto) {
+  const rows = [...s.players].sort((a, b) => totalOf(a) - totalOf(b));
+  return '<table class="tb"><tr><th>등수</th><th>이름</th>' + Array.from({ length: upto }, (_, i) => `<th>${i + 1}번</th>`).join('') + '<th>평균 차이</th></tr>' +
+    rows.map((p, i) => `<tr style="${p.id === me ? 'background:#fff3b0' : ''}"><td>${['🥇', '🥈', '🥉'][i] || (i + 1)}</td><td>${esc(p.name)}</td>` + Array.from({ length: upto }, (_, k) => `<td>${p.errs[k] == null ? '…' : sec(p.errs[k])}</td>`).join('') + `<td><b>${sec(totalOf(p) / upto)}</b></td></tr>`).join('') + '</table>';
+}
+function render(s) {
+  S = s; $('room').hidden = false; $('room').textContent = '방 코드 ' + s.code;
+  const html = s.players.map((p, i) => `<div class="pl${p.id === me ? ' me' : ''}"><canvas data-i="${i}" width="48" height="56"></canvas><b>${esc(p.name)}</b></div>`).join('');
+  if (s.phase === 'lobby') { L.phase = 'idle'; curKey = ''; show('lobby'); $('lobbyP').innerHTML = html; $('code').textContent = s.code; $('start').hidden = !isHost || s.players.length < 2; $('wait').hidden = isHost && s.players.length >= 2; $('wait').textContent = isHost ? '친구가 오길 기다려요… (2명부터 시작할 수 있어요)' : '방장이 시작하길 기다려요…'; }
+  if (s.phase === 'round') { const key = s.run + ':' + s.round; if (key !== curKey) { curKey = key; L.hard = false; L.errs = L.errs.slice(0, s.round - 1); startRound(s.round); } }
+  if (s.phase === 'between') { $('rp').innerHTML = '<div style="font-size:18px;margin-top:6px">이번 판 결과 📊 (곧 다음 판이 시작돼요)</div>' + table(s, s.round); $('res').innerHTML = $('res').innerHTML || ''; }
+  if (s.phase === 'end') { if (scoredRun !== s.run) { scoredRun = s.run; L.hard = false; L.mode = 'net'; if (L.errs.length < ROUNDS) { const mp = s.players.find(p => p.id === me); if (mp) L.errs = mp.errs.slice(); } finishAll('<div style="font-size:18px">🏆 최종 순위</div>' + table(s, ROUNDS)); } else $('rank').innerHTML = '<div style="font-size:18px">🏆 최종 순위</div>' + table(s, ROUNDS); $('again').hidden = !isHost; }
+  document.querySelectorAll('canvas[data-i]').forEach(c => { const p = s.players[c.dataset.i]; if (!p) return; const x = c.getContext('2d'); x.clearRect(0, 0, 48, 56); Avatar.draw(x, p.cfg, 8, 4, 2, 0); });
+}
+$('solo1').onclick = () => { L = Object.assign(L, { mode: 'solo', hard: false, errs: [] }); startRound(1); };
+$('solo2').onclick = () => { L = Object.assign(L, { mode: 'solo', hard: true, errs: [] }); startRound(1); };
+$('mk').onclick = () => { note('방을 만드는 중…'); hostRoom(); };
+$('jn').onclick = () => { const c = $('cin').value.trim(); if (c.length !== 4) return note('4자리 방 코드를 입력해요!'); note('들어가는 중…'); joinRoom(c); };
+$('start').onclick = () => { if (order.length >= 2) { order.forEach(i => P[i].errs = []); round = 1; run++; startRoundNet(); } };
+$('again').onclick = () => { if (L.mode === 'solo') { L.errs = []; startRound(1); } else if (isHost) { phase = 'lobby'; round = 0; clearTimeout(nextT); order.forEach(i => P[i].errs = []); broadcast(); } };
+const hof = (btn, box, hardFn) => { $(btn).onclick = () => { const b = $(box); const g = hardFn(); if (!b.hidden && b.dataset.g === g) { b.hidden = true; return; } b.hidden = false; b.dataset.g = g; Scores.render(b, g, prof.name, 10); }; };
+hof('hofb', 'hofbox', () => 'tensec-normal'); $('hofh').onclick = () => { const b = $('hofbox'); b.hidden = false; b.dataset.g = 'tensec-hard'; Scores.render(b, 'tensec-hard', prof.name, 10); };
+$('hofb2').onclick = () => { const b = $('hofbox2'); b.hidden = !b.hidden; if (!b.hidden) Scores.render(b, gidOf(L.hard), prof.name, 10); };
+$('exit').onclick = e => {
+  if (!hostApi && !joinApi) return;
+  if (!confirm(isHost ? '방장이 나가면 방이 사라져서 모두 나가게 돼요. 나갈까요?' : '방에서 나갈까요?')) { e.preventDefault(); return; }
+  try { if (hostApi) hostApi.close(); if (joinApi) joinApi.close(); } catch (err) {}
+};
+</script>
+</body>
+</html>
