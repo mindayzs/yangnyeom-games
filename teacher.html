@@ -81,6 +81,13 @@ small{color:#8a6a50}
       <div id="hofList" style="margin-top:8px"></div>
     </div>
     <div class="panel">
+      <h2>💬 게시판 관리 <button class="btn s" id="bdReload">🔄 불러오기</button></h2>
+      <div class="bar"><span id="bdState"></span> <button class="btn g" id="bdOn">🔓 게시판 열기</button> <button class="btn r" id="bdOff">🔒 게시판 닫기</button></div>
+      <small>처음에는 <b>닫혀 있어요</b>. 열면 로그인한 학생이 하루 5번까지 100자 글을 쓸 수 있어요. 나쁜 말·전화번호·SNS는 자동으로 막히고, 신고가 3번 이상 들어간 글은 친구들 화면에서 가려져요.</small>
+      <div id="bdBan" style="margin-top:8px"></div>
+      <div id="bdList" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
       <h2>⚙️ 코인 규칙</h2>
       <small>게임 점수 ÷ "점수 몇 점당 1코인" = 받는 코인. 한 판 최대를 넘으면 더 못 받아요. 하루 최대는 0이면 제한이 없어요.</small>
       <table class="rules" id="rt" style="margin-top:6px"><thead><tr><th>게임</th><th>점수 몇 점당 1코인</th><th>한 판 최대 코인</th></tr></thead><tbody></tbody></table>
@@ -199,6 +206,28 @@ async function loadUni() {
       if (snap) { const up = {}; up['owned/' + Acct.ownKey(c, id)] = null; const f = { pet: 'pet', title: 'title' }[c]; if (f && snap.cfg && snap.cfg[f] === id) up['cfg/' + f] = null; await pr.update(up); }
       await (await dbRef('config/unique/' + Acct.ukey(c, id))).remove(); say('회수했어요. 다시 뽑기에 들어가요!', true); loadUni(); load(); } catch (e) { say('실패했어요.'); } });
 }
+
+// ---------- 게시판 관리 ----------
+const BD = () => dbRef('config/board');
+async function loadBoard() {
+  try {
+    const snap = await withTO((await BD()).once('value')), v = snap.val() || {};
+    $('bdState').textContent = v.on ? '🟢 지금 열려 있어요' : '🔴 지금 닫혀 있어요';
+    const bans = Object.keys(v.ban || {}).filter(k => v.ban[k]);
+    $('bdBan').innerHTML = bans.length ? '글쓰기 금지 중: ' + bans.map(k => `<span style="border:2px solid var(--b);border-radius:8px;padding:0 6px;background:#fff">${esc(decodeURIComponent(k))} <button class="btn s" data-unban="${esc(k)}">해제</button></span>`).join(' ') : '<small>글쓰기 금지 중인 학생은 없어요.</small>';
+    const rows = [];
+    ['teacher', 'class'].forEach(kd => { const o = (v.posts || {})[kd] || {}; Object.keys(o).forEach(k => rows.push(Object.assign({ kd, k }, o[k]))); });
+    rows.sort((a, b) => ((b.r ? Object.keys(b.r).length : 0) - (a.r ? Object.keys(a.r).length : 0)) || ((b.t || 0) - (a.t || 0)));
+    $('bdList').innerHTML = rows.length ? rows.slice(0, 120).map(p => { const nr = p.r ? Object.keys(p.r).length : 0;
+      return `<div style="border:3px solid var(--b);border-radius:10px;background:${nr ? '#ffe3e3' : '#fff'};padding:6px 8px;margin:5px 0;text-align:left"><b>${p.kd === 'teacher' ? '💌 선생님께' : '🎉 친구들에게'}</b> · ${esc(p.n || '')} <small>${p.t ? new Date(p.t).toLocaleString('ko-KR') : ''}</small>${nr ? ` <b style="color:#d62839">🚩 신고 ${nr}번 (${Object.keys(p.r).map(x => esc(decodeURIComponent(x))).join(', ')})</b>` : ''}<div style="font-size:18px;margin:3px 0;word-break:keep-all;overflow-wrap:anywhere">${esc(p.x || '')}</div>${p.reply ? `<div>👩‍🏫 내 답글: ${esc(p.reply)}</div>` : ''}` +
+        `<button class="btn s r" data-bdel="${p.kd}|${p.k}">🗑 삭제</button> <button class="btn s r" data-bban="${esc(p.n)}">🚫 이 학생 글쓰기 금지</button>` + (p.kd === 'teacher' ? ` <button class="btn s g" data-brep="${p.kd}|${p.k}">💬 답글</button>` : '') + '</div>'; }).join('') : '<small>아직 글이 없어요.</small>';
+    $('bdBan').querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { await withTO((await BD()).child('ban/' + b.dataset.unban).remove()); loadBoard(); });
+    $('bdList').querySelectorAll('[data-bdel]').forEach(b => b.onclick = async () => { if (!confirm('이 글을 지울까요?')) return; const [kd, k] = b.dataset.bdel.split('|'); await withTO((await BD()).child('posts/' + kd + '/' + k).remove()); loadBoard(); });
+    $('bdList').querySelectorAll('[data-bban]').forEach(b => b.onclick = async () => { const n = b.dataset.bban; if (!confirm(n + ' 학생의 글쓰기를 막을까요? (해제할 수 있어요)')) return; await withTO((await BD()).child('ban/' + Acct.nameKey(n)).set(true)); loadBoard(); });
+    $('bdList').querySelectorAll('[data-brep]').forEach(b => b.onclick = async () => { const [kd, k] = b.dataset.brep.split('|'); const t = prompt('학생에게 보일 답글을 써요 (비우면 답글 삭제)'); if (t === null) return; const ref = (await BD()).child('posts/' + kd + '/' + k + '/reply'); await withTO(t.trim() ? ref.set(t.trim().slice(0, 200)) : ref.remove()); loadBoard(); });
+  } catch (e) { say('게시판을 불러오지 못했어요. 인터넷을 확인해요.'); }
+}
+async function setBoard(on) { try { await withTO((await BD()).child('on').set(on)); say(on ? '게시판을 열었어요!' : '게시판을 닫았어요.', true); loadBoard(); } catch (e) { say('저장하지 못했어요.'); } }
 function initLock() {
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => setLock(b.dataset.open === 'inf' ? Infinity : +b.dataset.open));
   $('cfSave').onclick = async () => { try { await Lock.setCurfew({ on: $('cfOn').checked, start: +$('cfStart').value, end: +$('cfEnd').value }); say('🌙 밤 자동 잠금을 저장했어요!', true); } catch (e) { say('저장하지 못했어요.'); } };
@@ -210,7 +239,7 @@ function init() {
   $('all').onclick = () => { players.forEach(p => sel.add(p.k)); paint(); }; $('none').onclick = () => { sel.clear(); paint(); };
   $('give').onclick = () => giveCoins(1); $('take').onclick = () => giveCoins(-1); $('giftBtn').onclick = gift; $('reload').onclick = load;
   $('saveRules').onclick = saveRules; $('resetRules').onclick = async () => { try { await withTO((await dbRef('config/coin')).remove()); } catch (e) {} location.reload(); };
-  load(); loadRules(); initLock(); loadHof(); loadUni(); $('uniReload').onclick = loadUni;
+  load(); loadRules(); initLock(); loadHof(); loadUni(); $('uniReload').onclick = loadUni; loadBoard(); $('bdReload').onclick = loadBoard; $('bdOn').onclick = () => setBoard(true); $('bdOff').onclick = () => setBoard(false);
 }
 gate();
 </script>

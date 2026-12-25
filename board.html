@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 게시판</title>
+<style>
+@font-face{font-family:'MyFont';src:url('fonts/myfont.ttf') format('truetype');font-weight:100 900;font-display:swap}
+:root{--b:#5a3320;--c:#fff4dc;--y:#ffd23f;--r:#ff5a4f;--g:#3fb97a}
+*{box-sizing:border-box}
+body{margin:0;font-family:'MyFont',sans-serif;color:var(--b);min-height:100vh;background-color:#fff8ec;
+ background-image:linear-gradient(90deg,rgba(255,138,92,.14) 50%,transparent 50%),linear-gradient(rgba(255,138,92,.14) 50%,transparent 50%);background-size:56px 56px}
+header{background:repeating-linear-gradient(90deg,#ff8a5c 0 40px,#fff 40px 80px);border-bottom:5px solid var(--b);padding:8px 12px;display:flex;align-items:center;gap:10px}
+header b{background:var(--c);border:4px solid var(--b);border-radius:12px;padding:2px 12px;font-size:22px}
+.lnk{margin-left:auto;background:var(--c);color:var(--b);border:3px solid var(--b);border-radius:10px;padding:2px 10px;text-decoration:none;font-size:16px}
+main{max-width:720px;margin:12px auto;padding:0 10px}
+.panel{background:var(--c);border:5px solid var(--b);border-radius:16px;box-shadow:0 6px 0 var(--b);padding:12px;margin-bottom:14px}
+.watch{background:#fff3b0;border:4px dashed var(--b);border-radius:14px;padding:10px 12px;font-size:18px;line-height:1.6;text-align:center;margin-bottom:12px;font-family:var(--body,'MyFont',sans-serif)}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{flex:1;font-family:inherit;font-size:18px;color:var(--b);background:#fff;border:4px solid var(--b);border-radius:12px;padding:8px 4px;cursor:pointer}
+.tab.on{background:var(--y);box-shadow:0 4px 0 var(--b)}
+textarea{width:100%;font-family:var(--body,'MyFont',sans-serif);font-size:18px;border:4px solid var(--b);border-radius:12px;padding:8px;resize:none;height:84px;color:var(--b)}
+.btn{font-family:inherit;font-size:20px;color:#fff;background:var(--g);border:4px solid var(--b);border-radius:12px;padding:6px 18px;cursor:pointer;box-shadow:0 4px 0 var(--b)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--b)}.btn:disabled{opacity:.5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+#cnt{font-size:16px}#msg{min-height:26px;font-size:17px;margin-top:6px;font-family:var(--body,'MyFont',sans-serif)}
+.post{display:flex;gap:10px;background:#fff;border:3px solid var(--b);border-radius:12px;padding:8px;margin:8px 0;align-items:flex-start}
+.post canvas{flex:none;width:52px;height:60px;background:#bde7ff;border-radius:8px;image-rendering:pixelated}
+.post .bd{flex:1;min-width:0;font-family:var(--body,'MyFont',sans-serif)}
+.post .nm{font-family:'MyFont',sans-serif;font-size:17px}.post .nm small{opacity:.6;margin-left:6px}
+.post .tx{font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap}
+.post .rp{margin-top:6px;background:#e8f7ff;border:2px solid var(--b);border-radius:8px;padding:4px 8px}
+.mini{font-family:'MyFont',sans-serif;font-size:14px;border:2px solid var(--b);border-radius:8px;background:#fff;cursor:pointer;color:var(--b);padding:0 8px;margin-top:4px;margin-right:4px}
+.hid{opacity:.6;font-style:italic}
+</style>
+</head>
+<body>
+<header><b>💬 우리 반 게시판</b><a class="lnk" href="index.html">🏠 홈으로</a></header>
+<main>
+  <div class="watch">👀 선생님이 지켜보고 있어요.<br>선생님이 우리 반 학생들을 좋은 기억으로 간직할 수 있게 예의를 지켜 글을 남겨요.</div>
+  <div class="panel" id="need" hidden style="text-align:center">홈에서 <b>이름과 비밀번호로 로그인</b>해야 글을 쓸 수 있어요! 🔑<br><br><a class="btn" href="index.html" style="text-decoration:none;display:inline-block">홈으로 가기</a></div>
+  <div class="panel" id="closed" hidden style="text-align:center">게시판이 아직 닫혀 있어요. 선생님이 열어 주면 쓸 수 있어요! 🔒</div>
+  <div id="app" hidden>
+    <div class="tabs"><button class="tab on" id="tT">💌 선생님께 한마디</button><button class="tab" id="tC">🎉 3학년 2반 친구들에게</button></div>
+    <div class="panel">
+      <div id="hint" style="font-size:17px;margin-bottom:6px;font-family:var(--body,'MyFont',sans-serif)"></div>
+      <textarea id="tx" maxlength="100" placeholder="100자까지 쓸 수 있어요"></textarea>
+      <div class="row"><span id="cnt">0 / 100</span><button class="btn" id="send">✏️ 올리기</button></div>
+      <div id="msg"></div>
+    </div>
+    <div class="panel"><div id="ttl" style="font-size:20px"></div><div id="list"></div></div>
+  </div>
+</main>
+<script src="firebase-config.js"></script>
+<script src="net.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = i => document.getElementById(i), MAXLEN = 100, DAILY = 5, HIDE_AT = 3;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const withTO = (p, ms = 8000) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
+const root = async p => (await withTO(Net.db(), 10000)).ref('config/board' + (p ? '/' + p : ''));
+let kind = 'teacher', me = null, curRef = null;
+const KST_DAY = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+
+// ---------- 자동 필터 ----------
+const BAD = ['시발', '씨발', '씹', 'ㅅㅂ', 'ㅆㅂ', '시bal', '병신', 'ㅂㅅ', '븅신', '개새', '새끼', '색히', '지랄', 'ㅈㄹ', '좆', '존나', '졸라', '미친', '또라이', '꺼져', '닥쳐', '죽어', '죽일', '죽여', '뒤져', '바보', '멍청', '돼지', '뚱뚱', '못생', '찐따', '왕따', '한심', '쓰레기', '꼴통', '장애', '느금', '엿먹', '엿이나', '개같', '염병', '등신', '찌질', '재수없', '짜증나는애', '변태', '야동', '섹스', '성기', 'fuck', 'shit', 'bitch'];
+const INFO = ['카톡', '카카오', '인스타', '디스코드', '오픈채팅', '유튜브채널', '전화번호', '폰번호', '핸드폰번호', '내번호', '번호알려', '집주소', '우리집은', '우리집주소', '만나자', '만나요', '밖에서만', 'http', 'www.', '.com', '.net', '.kr', '@'];
+function checkText(t) {
+  const n = t.toLowerCase().replace(/[\s.\-_~!#$%^&*()+=\[\]{}|\\:;"'<>,?\/·ㆍ…]/g, '');
+  if (BAD.some(w => n.includes(w))) return '앗! 예쁜 말로 바꿔서 써 주세요 🙏';
+  if (INFO.some(w => n.includes(w)) || /\d{7,}/.test(n)) return '전화번호, 주소, 카톡·SNS, 인터넷 주소는 쓸 수 없어요. 개인정보는 소중해요! 🔒';
+  if (/(.)\1{7,}/.test(n)) return '같은 글자를 너무 많이 썼어요. 다시 써 볼까요?';
+  if (n.length < 2) return '조금 더 써 주세요!';
+  return '';
+}
+
+// ---------- 글 보이기 ----------
+function ago(t) { const d = new Date(t || Date.now()); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function paint(snap) {
+  const v = snap.val() || {}, arr = Object.keys(v).map(k => Object.assign({ k }, v[k])).filter(p => p && p.x).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const mine = p => p.n === me.name;
+  const list = kind === 'teacher' ? arr.filter(mine) : arr;
+  $('ttl').textContent = kind === 'teacher' ? '📮 내가 쓴 글 (선생님만 읽어요)' : '🎉 친구들이 쓴 글';
+  $('list').innerHTML = list.length ? list.slice(0, 60).map((p, i) => {
+    const nrep = p.r ? Object.keys(p.r).length : 0, hidden = kind === 'class' && nrep >= HIDE_AT && !mine(p);
+    const btns = kind === 'class' ? (mine(p) ? `<button class="mini" data-del="${p.k}">🗑 내 글 지우기</button>` : `<button class="mini" data-rep="${p.k}">${p.r && p.r[Acct.nameKey(me.name)] ? '✔ 신고했어요' : '🚩 신고'}</button>`) : `<button class="mini" data-del="${p.k}">🗑 지우기</button>`;
+    return `<div class="post"><canvas data-i="${i}" width="52" height="60"></canvas><div class="bd"><div class="nm">${esc(p.n)}<small>${ago(p.t)}</small></div>` +
+      (hidden ? '<div class="tx hid">신고가 여러 번 들어와서 가려졌어요. 선생님이 확인하고 있어요.</div>' : `<div class="tx">${esc(p.x)}</div>`) +
+      (p.reply ? `<div class="rp">👩‍🏫 선생님 답글: ${esc(p.reply)}</div>` : '') + btns + '</div></div>';
+  }).join('') : '<p style="text-align:center">아직 글이 없어요. 첫 번째 글을 남겨 봐요! 🌟</p>';
+  $('list').querySelectorAll('canvas').forEach(cv => { const p = list[cv.dataset.i], x = cv.getContext('2d'); x.imageSmoothingEnabled = false; Avatar.draw(x, Object.assign(Avatar.defaults(), p.c || {}), 6, 4, 2, 0); });
+  $('list').onclick = async e => { const b = e.target.closest && e.target.closest('button'); if (!b) return;
+    try {
+      if (b.dataset.del && confirm('이 글을 지울까요?')) await (await root('posts/' + kind + '/' + b.dataset.del)).remove();
+      if (b.dataset.rep && confirm('이 글을 신고할까요? 선생님이 확인해요.')) { await (await root('posts/' + kind + '/' + b.dataset.rep + '/r/' + Acct.nameKey(me.name))).set(true); say('신고했어요. 선생님이 확인할게요.'); }
+    } catch (err) { say('앗, 처리하지 못했어요. 인터넷을 확인해요.'); } };
+}
+const say = t => $('msg').textContent = t;
+async function watch() {
+  if (curRef) curRef.off(); say('');
+  const r = await root('posts/' + kind); curRef = r.limitToLast(200); curRef.on('value', paint, () => say('글을 불러오지 못했어요.'));
+}
+function setKind(k) {
+  kind = k; $('tT').classList.toggle('on', k === 'teacher'); $('tC').classList.toggle('on', k === 'class'); $('tx').value = ''; $('cnt').textContent = '0 / ' + MAXLEN;
+  $('hint').textContent = k === 'teacher' ? '선생님께 하고 싶은 말을 남겨요. 이 글은 선생님만 읽을 수 있어요. 😊' : '친구들에게 칭찬, 응원, 방학 인사를 남겨요. 친구가 기분 좋아지는 말만 써요! 💛';
+  watch();
+}
+let last = 0;
+async function send() {
+  const t = $('tx').value.trim(); if (!t) return say('글을 먼저 써 주세요!');
+  if (Date.now() - last < 10000) return say('조금만 천천히! 10초 뒤에 또 쓸 수 있어요.');
+  const bad = checkText(t); if (bad) return say(bad);
+  $('send').disabled = true; say('올리는 중…');
+  try {
+    const key = Acct.nameKey(me.name);
+    if ((await (await root('ban/' + key)).once('value')).val()) { say('지금은 글을 쓸 수 없어요. 선생님께 물어봐요.'); return; }
+    const cref = await root('cnt/' + KST_DAY() + '/' + key); let over = false;
+    await new Promise((ok, ng) => cref.transaction(c => { if ((c || 0) >= DAILY) { over = true; return undefined; } return (c || 0) + 1; }, (e) => e ? ng(e) : ok(), false));
+    if (over) { say('오늘은 글을 ' + DAILY + '번까지 쓸 수 있어요. 내일 또 만나요! 🌙'); return; }
+    const cfg = Avatar.load() ? Avatar.load().cfg : {};
+    await (await root('posts/' + kind)).push({ n: me.name, c: cfg, x: t, t: firebase.database.ServerValue.TIMESTAMP });
+    last = Date.now(); $('tx').value = ''; $('cnt').textContent = '0 / ' + MAXLEN; say('올렸어요! 👏 예쁜 말 고마워요.');
+  } catch (e) { say('앗, 올리지 못했어요. 인터넷을 확인하고 다시 해 봐요.'); }
+  finally { $('send').disabled = false; }
+}
+(async function () {
+  me = Acct.me(); if (!Avatar.load() || !me) { $('need').hidden = false; return; }
+  if (Net.mode() !== 'firebase') { $('closed').hidden = false; $('closed').textContent = '지금은 게시판을 쓸 수 없어요. (인터넷 연결이 필요해요)'; return; }
+  try { const on = (await (await root('on')).once('value')).val(); if (!on) { $('closed').hidden = false; return; } } catch (e) { $('closed').hidden = false; $('closed').textContent = '게시판을 불러오지 못했어요. 인터넷을 확인해요.'; return; }
+  $('app').hidden = false; $('tT').onclick = () => setKind('teacher'); $('tC').onclick = () => setKind('class'); $('send').onclick = send;
+  $('tx').addEventListener('input', () => $('cnt').textContent = $('tx').value.length + ' / ' + MAXLEN); setKind('teacher');
+})();
+</script>
+</body>
+</html>
