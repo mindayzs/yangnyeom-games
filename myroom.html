@@ -33,7 +33,7 @@ main{max-width:900px;margin:12px auto;padding:0 10px}
 .it .nm{font-size:16px;line-height:1.2;min-height:38px;display:flex;align-items:center;justify-content:center}
 .it .btn{font-size:16px;padding:3px 10px;margin:0}
 .rare{position:absolute;top:4px;left:4px;font-size:12px;border:2px solid var(--b);border-radius:8px;padding:0 5px;background:#fff}
-.rare.R{background:#cfe3ff}.rare.SR{background:#e6d2ff}.rare.L{background:#ffe27a}
+.rare.R{background:#cfe3ff}.rare.SR{background:#e6d2ff}.rare.L{background:#ffe27a}.rare.U{background:linear-gradient(90deg,#ff5fa2,#ffb703,#6a5cff);color:#fff;text-shadow:0 1px 0 #5a3320}.it.sold{opacity:.6}
 .empty{padding:20px;color:#8a6a50}
 #need{font-size:20px;line-height:1.6}
 </style>
@@ -113,7 +113,9 @@ let tab = 'inv', cat = 'pet', t0 = performance.now();
 const ROOMCATS = ['wall', 'floor', 'decoW', 'decoL', 'decoR'];
 const cfgNow = () => Object.assign(Avatar.defaults(), (Avatar.load() || {}).cfg);
 const roomNow = () => (Acct.me() || {}).room || {};
-const isEq = (c, id) => ROOMCATS.includes(c) ? (roomNow()[c] || null) === id : (cfgNow()[c] || null) === id;
+const ck = c => c === 'hair' ? 'hairX' : c;
+const isEq = (c, id) => ROOMCATS.includes(c) ? (roomNow()[c] || null) === id : (cfgNow()[ck(c)] || null) === id;
+let UNI = {};
 function frame() { const c = $('room').getContext('2d'); c.imageSmoothingEnabled = false; Room.draw(c, roomNow(), cfgNow(), (performance.now() - t0) / 1000, true); requestAnimationFrame(frame); }
 function paintCoins() { const a = Acct.me(); $('coins').innerHTML = Acct.COIN + ' ' + (a ? a.coins : 0); const p = Avatar.load(); $('who').innerHTML = p ? esc(p.name) + ' ' + Titles.html(cfgNow().title) : ''; }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -122,28 +124,28 @@ function chips() { $('chips').innerHTML = Shop.CATS.map(([k, n]) => `<button cla
 function preview(cv, it) {
   const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
   if (it.cat === 'pet') Pets.draw(c, it.id, 6, 12, 5, 0);
-  else if (it.cat === 'hat' || it.cat === 'cost') { const cf = Object.assign({}, cfgNow(), { [it.cat]: it.id }); Avatar.draw(c, cf, 12, 12, 3, 0); }
+  else if (it.cat === 'hat' || it.cat === 'cost' || it.cat === 'hair') { const cf = Object.assign({}, cfgNow(), { [ck(it.cat)]: it.id }); Avatar.draw(c, cf, 12, 12, 3, 0); }
   else if (ROOMCATS.includes(it.cat)) { c.save(); c.scale(.25, .25); Room.draw(c, { [it.cat]: it.id }, null, 1, false); c.restore(); }
 }
 function render() {
   chips(); const a = Acct.me(); let list = Shop.list(cat).map(x => x);
   if (cat === 'wall' || cat === 'floor') list.unshift({ cat, id: null, name: '기본', price: 0, rare: 'N', def: true });
   if (cat === 'decoW' || cat === 'decoL' || cat === 'decoR') list.unshift({ cat, id: null, name: '없음', price: 0, rare: 'N', def: true });
-  if (cat === 'pet' || cat === 'hat' || cat === 'cost' || cat === 'title') list.unshift({ cat, id: null, name: cat === 'title' ? '칭호 없음' : '벗기', price: 0, rare: 'N', def: true });
+  if (cat === 'pet' || cat === 'hat' || cat === 'cost' || cat === 'title' || cat === 'hair') list.unshift({ cat, id: null, name: cat === 'title' ? '칭호 없음' : cat === 'hair' ? '기본 머리' : '벗기', price: 0, rare: 'N', def: true });
   if (tab === 'inv') list = list.filter(x => x.def || Acct.owns(x.cat, x.id));
   $('grid').innerHTML = list.length <= 1 && tab === 'inv' ? '' : '';
   const g = $('grid'); g.innerHTML = '';
   if (tab === 'inv' && list.length <= 1) { g.innerHTML = '<div class="empty" style="grid-column:1/-1">아직 가진 물건이 없어요. 🛍 상점에서 코인으로 사 보세요!</div>'; return; }
   list.forEach(it => {
-    const d = document.createElement('div'); const eq = it.def ? !(ROOMCATS.includes(it.cat) ? roomNow()[it.cat] : cfgNow()[it.cat]) : isEq(it.cat, it.id); d.className = 'it' + (eq ? ' eq' : '');
+    const d = document.createElement('div'); const eq = it.def ? !(ROOMCATS.includes(it.cat) ? roomNow()[it.cat] : cfgNow()[ck(it.cat)]) : isEq(it.cat, it.id); d.className = 'it' + (eq ? ' eq' : '');
     const owned = it.def || Acct.owns(it.cat, it.id);
-    d.innerHTML = (it.rare !== 'N' && !it.def ? `<span class="rare ${it.rare}">${{ R: '레어', SR: '슈퍼레어', L: '한정판' }[it.rare]}</span>` : '') + `<div class="pv"></div><div class="nm"></div>`;
+    d.innerHTML = (it.rare !== 'N' && !it.def ? `<span class="rare ${it.rare}">${{ R: '레어', SR: '슈퍼레어', L: '한정판', U: '🌟 1개 한정' }[it.rare]}</span>` : '') + `<div class="pv"></div><div class="nm"></div>`;
     const pv = d.querySelector('.pv');
     if (it.cat === 'title') pv.innerHTML = it.def ? '<span style="color:#8a6a50">없음</span>' : Titles.html(it.id); else if (!it.def) { const cv = document.createElement('canvas'); const big = ROOMCATS.includes(it.cat); cv.width = big ? 120 : (it.cat === 'pet' ? 72 : 72); cv.height = big ? 75 : (it.cat === 'pet' ? 72 : 96); pv.appendChild(cv); preview(cv, it); } else pv.innerHTML = '<span style="font-size:34px">🚫</span>';
     d.querySelector('.nm').textContent = it.name;
     const b = document.createElement('button'); b.className = 'btn';
     if (tab === 'inv' || owned) { b.textContent = eq ? (it.def ? '✔ 지금 상태' : '벗기') : '착용'; b.className += eq ? '' : ' g'; b.disabled = !!(eq && it.def); b.onclick = () => doEquip(it, eq && !it.def); }
-    else if (it.price == null) { b.textContent = '🎰 뽑기·선물 전용'; b.disabled = true; }
+    else if (it.price == null) { const ow = it.unique && UNI[Acct.ukey(it.cat, it.id)]; if (ow) { b.textContent = '품절 · ' + ow.n + ' 님'; d.className += ' sold'; } else b.textContent = it.unique ? '🌟 뽑기 전용 · 딱 1개!' : '🎰 뽑기·선물 전용'; b.disabled = true; }
     else { b.innerHTML = Acct.COIN + ' ' + it.price + ' 사기'; b.className += ' r'; b.disabled = a.coins < it.price; b.onclick = () => doBuy(it); }
     d.appendChild(b); g.appendChild(d);
   });
@@ -158,6 +160,7 @@ $('tInv').onclick = () => setTab('inv'); $('tShop').onclick = () => setTab('shop
 (async () => {
   if (!prof0 || !Acct.me()) { $('need').hidden = false; return; }
   $('app').hidden = false; paintCoins(); render(); requestAnimationFrame(frame);
+  Acct.uniqueMap().then(u => { if (u) { UNI = u; render(); } });
   const r = await Acct.refresh(); if (r && r.gone) { Acct.logout(); $('app').hidden = true; $('need').hidden = false; $('need').innerHTML = '내 계정을 찾을 수 없어요. <a href="index.html">홈 화면</a>에서 다시 시작해요!'; return; }
   paintCoins(); render();
 })();

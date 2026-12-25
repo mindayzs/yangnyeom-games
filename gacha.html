@@ -22,7 +22,7 @@ main{max-width:760px;margin:12px auto;padding:0 10px}
 #msg{min-height:28px;font-size:19px;margin:4px 0}
 .rates{font-size:16px;line-height:1.7}
 .rates span{border:2px solid var(--b);border-radius:8px;padding:0 7px;margin:0 2px;background:#fff}
-.R{background:#cfe3ff!important}.SR{background:#e6d2ff!important}.L{background:#ffe27a!important}
+.R{background:#cfe3ff!important}.SR{background:#e6d2ff!important}.L{background:#ffe27a!important}.U{background:linear-gradient(90deg,#ff5fa2,#ffb703,#6a5cff)!important;color:#fff}
 #col{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;text-align:center}
 .ci{background:#fff;border:3px solid var(--b);border-radius:10px;padding:4px;font-size:14px;line-height:1.25;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .ci canvas{image-rendering:pixelated;width:60px;height:60px;background:#cfeaff;border-radius:6px}
@@ -31,7 +31,7 @@ main{max-width:760px;margin:12px auto;padding:0 10px}
 #ov.on{display:flex}
 #card{background:var(--c);border:6px solid var(--b);border-radius:20px;padding:16px 22px;text-align:center;max-width:420px;width:100%;position:relative;overflow:hidden;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
-#card.R{box-shadow:0 0 30px 6px #6aa5ff}#card.SR{box-shadow:0 0 40px 10px #b57bff}#card.L{box-shadow:0 0 50px 14px #ffd23f}
+#card.R{box-shadow:0 0 30px 6px #6aa5ff}#card.SR{box-shadow:0 0 40px 10px #b57bff}#card.L{box-shadow:0 0 50px 14px #ffd23f}#card.U{box-shadow:0 0 60px 18px #ff5fa2,0 0 90px 30px #6a5cff;animation:pop .5s cubic-bezier(.2,1.6,.4,1),glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 60px 18px #ffb703,0 0 90px 30px #ff5fa2}}.ci.sold{opacity:.55}
 #rb{font-size:26px;border:3px solid var(--b);border-radius:12px;display:inline-block;padding:0 16px;margin-bottom:6px}
 #rv{display:block;margin:6px auto;image-rendering:pixelated;background:radial-gradient(#fff,#cfeaff);border-radius:14px;border:4px solid var(--b)}
 #rn{font-size:26px;margin:4px 0}#rx{font-size:18px;min-height:24px}
@@ -62,7 +62,7 @@ main{max-width:760px;margin:12px auto;padding:0 10px}
 <script>
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const RN = { R: '⭐ 레어', SR: '💜 슈퍼레어', L: '👑 한정판 전설' }, RCOL = { R: '#6aa5ff', SR: '#b57bff', L: '#ffd23f' };
+const RN = { R: '⭐ 레어', SR: '💜 슈퍼레어', L: '👑 한정판 전설', U: '🌟 세상에 하나뿐인 초레어!!' }, RCOL = { R: '#6aa5ff', SR: '#b57bff', L: '#ffd23f', U: '#ff5fa2' }; let UNI = {};
 let busy = false, state = 'idle', st0 = 0, last = null, t0 = performance.now(), cost = 50;
 const CAP = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff', '#ff9f1c', '#ff7eb6', '#7ad7f0'];
 // ---------- 뽑기 기계 그림 ----------
@@ -104,17 +104,19 @@ function frame() {
 function drawItem(cv, it, t, big) {
   const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
   if (it.cat === 'pet') { const s = Math.floor(cv.width / 15); Pets.draw(c, it.id, Math.round((cv.width - 12 * s) / 2), Math.round(cv.height / 2 - 6 * s + s), s, t); }
+  else if (it.cat === 'hat' || it.cat === 'cost' || it.cat === 'hair') { const cf = Object.assign(Avatar.defaults(), (Avatar.load() || {}).cfg); delete cf.hat; delete cf.cost; delete cf.hairX; cf[it.cat === 'hair' ? 'hairX' : it.cat] = it.id; const s = Math.floor(cv.width / 20), sh = it.cat === 'hair' ? s : s; Avatar.draw(c, cf, Math.round((cv.width - 16 * s) / 2), Math.round((cv.height - 24 * s) / 2) + s, s, 0); }
 }
 function paintCoins() { const a = Acct.me(); $('coins').innerHTML = Acct.COIN + ' ' + (a ? a.coins : 0); $('pull').innerHTML = '🎰 뽑기! (' + Acct.COIN + ' ' + cost + ')'; $('pull').disabled = busy || !a || a.coins < cost; }
-function drawReveal(t) { if ($('ov').classList.contains('on') && last && last.cat === 'pet') drawItem($('rv'), last, t); }
+function drawReveal(t) { if ($('ov').classList.contains('on') && last && ['pet', 'hat', 'cost', 'hair'].includes(last.cat)) drawItem($('rv'), last, t); }
 function reveal() {
   const it = last, ov = $('ov'), card = $('card'); card.className = it.rare; card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
   $('rb').textContent = RN[it.rare]; $('rb').style.background = RCOL[it.rare];
-  const isPet = it.cat === 'pet'; $('rv').style.display = isPet ? 'block' : 'none';
+  const isPet = ['pet', 'hat', 'cost', 'hair'].includes(it.cat); $('rv').style.display = isPet ? 'block' : 'none';
   let name = esc(it.name); if (it.cat === 'title') name = Titles.html(it.id).replace('font-size:.8em', 'font-size:1em'); else if (it.cat === 'decoW') name = '🖼 ' + name;
   $('rn').innerHTML = name;
   $('rx').innerHTML = res.dup ? `이미 가지고 있어요! 대신 ${Acct.COIN} <b>${res.back}</b>코인을 돌려받았어요` : '🎉 <b>새로 얻었어요!</b> 보관함에 들어갔어요';
   $('wear').style.display = res.dup ? 'none' : 'inline-block'; $('wear').disabled = false; $('wear').textContent = it.cat === 'decoW' ? '✨ 방에 걸기' : '✨ 바로 입기';
+  if (res.unique) $('rx').innerHTML = '🎊 <b>축하해요! 이 아이템은 이제 세상에 단 하나, 내 거예요!</b>';
   ov.classList.add('on'); busy = false; paintCoins(); collection(); $('again').disabled = Acct.me().coins < cost;
   $('msg').textContent = '';
 }
@@ -131,19 +133,20 @@ $('pull').onclick = pull; $('again').onclick = () => { $('ov').classList.remove(
 $('wear').onclick = async () => { if (!last) return; $('wear').disabled = true; const r = await Acct.equip(last.cat, last.id); $('wear').textContent = r === false ? '못 입었어요' : '입었어요! ✔'; };
 // ---------- 도감 ----------
 function collection() {
-  const pool = Acct.gachaPool().slice().sort((a, b) => ['R', 'SR', 'L'].indexOf(a.rare) - ['R', 'SR', 'L'].indexOf(b.rare)); let n = 0;
-  $('col').innerHTML = pool.map(it => { const own = Acct.owns(it.cat, it.id); if (own) n++;
-    const lab = `<div class="t">${esc(it.name)}</div><div><span style="border:2px solid #5a3320;border-radius:6px;padding:0 4px;font-size:12px" class="${it.rare}">${it.rare === 'L' ? '전설' : it.rare === 'SR' ? '슈퍼레어' : '레어'}</span></div>`;
-    return `<div class="ci${own ? '' : ' no'}" data-id="${it.id}" data-cat="${it.cat}">${it.cat === 'pet' ? '<canvas width="60" height="60"></canvas>' : `<div style="font-size:30px">${it.cat === 'title' ? '🏷' : '🖼'}</div>`}${lab}</div>`; }).join('');
+  const pool = Acct.gachaPool().slice().sort((a, b) => ['R', 'SR', 'L', 'U'].indexOf(a.rare) - ['R', 'SR', 'L', 'U'].indexOf(b.rare)); let n = 0;
+  $('col').innerHTML = pool.map(it => { const own = Acct.owns(it.cat, it.id), uo = it.unique && UNI[Acct.ukey(it.cat, it.id)]; if (own) n++;
+    const lab = `<div class="t">${esc(it.name)}</div><div><span style="border:2px solid #5a3320;border-radius:6px;padding:0 4px;font-size:12px" class="${it.rare}">${{ L: '전설', SR: '슈퍼레어', R: '레어', U: '1개 한정' }[it.rare]}</span></div>${uo ? '<div style="font-size:12px;color:#b00">품절 · ' + esc(uo.n) + '</div>' : ''}`;
+    return `<div class="ci${own ? '' : ' no'}${uo && !own ? ' sold' : ''}" data-id="${it.id}" data-cat="${it.cat}">${it.cat === 'pet' ? '<canvas width="60" height="60"></canvas>' : `<div style="font-size:30px">${{ title: '🏷', hat: '👑', cost: '👕', hair: '💇' }[it.cat] || '🖼'}</div>`}${lab}</div>`; }).join('');
   $('col').querySelectorAll('.ci').forEach(d => { if (d.dataset.cat === 'pet') { const cv = d.querySelector('canvas'), c = cv.getContext('2d'); c.imageSmoothingEnabled = false; Pets.draw(c, d.dataset.id, 6, 10, 4, 0); } });
   $('cnt').textContent = `(${n}/${pool.length})`;
 }
-function paintRates() { const G = Acct.GACHA.rate; $('rates').innerHTML = `확률: <span class="R">⭐ 레어 ${G.R}%</span><span class="SR">💜 슈퍼레어 ${G.SR}%</span><span class="L">👑 전설 ${G.L}%</span><br><small>겹치면 코인을 조금 돌려줘요 (레어 ${Acct.GACHA.refund.R} · 슈퍼레어 ${Acct.GACHA.refund.SR} · 전설 ${Acct.GACHA.refund.L})</small>`; }
+function paintRates() { const G = Acct.GACHA.rate; $('rates').innerHTML = `확률: <span class="R">⭐ 레어 ${G.R}%</span><span class="SR">💜 슈퍼레어 ${G.SR}%</span><span class="L">👑 전설 ${G.L}%</span><span class="U">🌟 1개 한정 ${G.U}%</span><br><small>🌟 1개 한정은 <b>한 명이 뽑으면 품절</b>이에요! · 겹치면 코인을 조금 돌려줘요 (레어 ${Acct.GACHA.refund.R} · 슈퍼레어 ${Acct.GACHA.refund.SR} · 전설 ${Acct.GACHA.refund.L})</small>`; }
 (async function () {
   if (!Avatar.load() || !Acct.me()) { $('need').hidden = false; $('coins').textContent = ''; return; }
   $('app').hidden = false; paintRates(); collection(); paintCoins(); requestAnimationFrame(frame);
   const g = await Acct.refresh(); if (g && g.gone) { Acct.logout(); location.href = 'index.html'; return; }
   try { cost = (await Acct.loadRules()).gacha; } catch (e) {} paintCoins(); collection();
+  try { const u = await Acct.uniqueMap(); if (u) { UNI = u; collection(); } } catch (e) {}
 })();
 </script>
 </body>

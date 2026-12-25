@@ -29,7 +29,8 @@ const Avatar = (() => {
   // 16x24 픽셀 캐릭터. s = 픽셀 하나의 크기, frame 0=서기 1,2=달리기
   function draw(ctx, c, x, y, s, frame = 0) {
     const P = (a, b, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(x + a * s), Math.round(y + b * s), w * s, h * s); };
-    const hc = COLORS.hair[c.hair], sk = COLORS.skin[c.skin], sh = COLORS.shirt[c.shirt],
+    let hc = COLORS.hair[c.hair]; if (c.hairX && typeof Extras !== 'undefined') hc = Extras.hairColor(c.hairX, hc); const hs = c.hairX ? -1 : c.hairStyle;
+    const sk = COLORS.skin[c.skin], sh = COLORS.shirt[c.shirt],
           bt = COLORS.bottom[c.bottom], so = COLORS.shoe[c.shoe], girl = c.gender === 'girl';
     if (c.cost && typeof Extras !== 'undefined') Extras.back(c.cost, P);
     // 다리 + 신발
@@ -49,9 +50,10 @@ const Avatar = (() => {
     P(5, 7, 1, 1, '#ff9aa2'); P(10, 7, 1, 1, '#ff9aa2'); P(7, 8, 2, 1, '#d6616b');
     // 머리
     P(4, 1, 8, 2, hc); P(3, 2, 1, 3, hc); P(12, 2, 1, 3, hc); P(4, 3, 8, 1, hc);
-    if (c.hairStyle === 1) { P(3, 2, 1, 9, hc); P(12, 2, 1, 9, hc); }
-    if (c.hairStyle === 2) { P(1, 4, 2, 6, hc); P(13, 4, 2, 6, hc); P(2, 4, 1, 1, '#ff5577'); P(13, 4, 1, 1, '#ff5577'); }
-    if (c.hairStyle === 3) { P(6, 0, 4, 1, hc); P(7, -1, 2, 1, hc); }
+    if (hs === 1) { P(3, 2, 1, 9, hc); P(12, 2, 1, 9, hc); }
+    if (hs === 2) { P(1, 4, 2, 6, hc); P(13, 4, 2, 6, hc); P(2, 4, 1, 1, '#ff5577'); P(13, 4, 1, 1, '#ff5577'); }
+    if (hs === 3) { P(6, 0, 4, 1, hc); P(7, -1, 2, 1, hc); }
+    if (c.hairX && typeof Extras !== 'undefined') Extras.hair(c.hairX, P, hc);
     // 꾸미기
     if (c.acc === 1) { [4, 8].forEach(a => { P(a, 4, 4, 1, '#333'); P(a, 7, 4, 1, '#333'); P(a, 5, 1, 2, '#333'); P(a + 3, 5, 1, 2, '#333'); }); P(3, 5, 1, 1, '#333'); P(12, 5, 1, 1, '#333'); }
     if (c.acc === 2) { P(4, 0, 8, 2, '#ff4d4d'); P(3, 2, 10, 1, '#c0392b'); }
@@ -159,11 +161,21 @@ const Extras = (() => {
     halo: P => { P(5, -2, 6, 1, '#ffe66d'); P(4, -1, 1, 1, '#ffe66d'); P(11, -1, 1, 1, '#ffe66d'); P(5, 0, 6, 1, '#ffe66d'); },
     flower: P => { P(4, 1, 8, 1, '#5fcf5a'); P(5, 0, 1, 1, '#ff7eb6'); P(7, 0, 1, 1, '#fff'); P(9, 0, 1, 1, '#ffd23f'); P(11, 0, 1, 1, '#ff7eb6'); P(8, 0, 1, 1, '#c77dff'); },
     phones: P => { P(4, 0, 8, 1, '#333'); P(3, 1, 1, 4, '#333'); P(12, 1, 1, 4, '#333'); P(2, 4, 2, 3, '#e63946'); P(12, 4, 2, 3, '#e63946'); }
+    ,
+    goldcrown: P => { P(4, 0, 8, 2, '#ffc928'); P(4, -1, 1, 1, '#ffc928'); P(6, -2, 1, 2, '#ffc928'); P(9, -2, 1, 2, '#ffc928'); P(11, -1, 1, 1, '#ffc928'); P(5, 0, 3, 1, '#fff2a8'); P(5, 1, 1, 1, '#e63946'); P(8, 1, 1, 1, '#3b82f6'); P(10, 1, 1, 1, '#2ecc71'); if (Math.floor(Date.now() / 220) % 3 === 0) { P(6, -2, 1, 1, '#fff'); P(11, -1, 1, 1, '#fff'); } },
+    tiara: P => { P(5, 0, 6, 1, '#cfeeff'); P(4, 1, 1, 1, '#cfeeff'); P(11, 1, 1, 1, '#cfeeff'); P(6, -1, 1, 1, '#9be7ff'); P(8, -2, 1, 2, '#fff'); P(10, -1, 1, 1, '#9be7ff'); P(7, 0, 2, 1, '#7ad7f0'); if (Math.floor(Date.now() / 200) % 2) P(8, -2, 1, 1, '#ffd0f0'); },
+    flame: P => { P(4, 1, 8, 1, '#c1121f'); const f = Math.floor(Date.now() / 110) % 3; [[5, 0], [7, -1], [9, 0], [11, 0]].forEach(([x, y], i) => { const h = 1 + ((f + i) % 3); P(x, 1 - h, 1, h, i % 2 ? '#ff9f1c' : '#ff5a1f'); P(x, 1 - Math.max(1, h - 1), 1, 1, '#ffe066'); }); },
+    galaxyhat: P => { P(7, -2, 2, 1, '#2a1a7a'); P(6, -1, 4, 1, '#2a1a7a'); P(5, 0, 6, 1, '#2a1a7a'); P(2, 1, 12, 1, '#3b2a8c'); P(7, -1, 1, 1, '#fff'); P(9, 0, 1, 1, '#ffd23f'); P(6, 0, 1, 1, '#9be7ff'); if (Math.floor(Date.now() / 180) % 2) P(8, -1, 1, 1, '#ffd0f0'); },
+    rainbowbow: P => { const h = Math.floor(Date.now() / 12) % 360; P(8, 0, 2, 2, 'hsl(' + h + ',95%,60%)'); P(11, 0, 2, 2, 'hsl(' + (h + 90) % 360 + ',95%,60%)'); P(10, 0, 1, 2, '#fff'); P(8, 2, 1, 1, 'hsl(' + (h + 180) % 360 + ',95%,60%)'); P(12, 2, 1, 1, 'hsl(' + (h + 270) % 360 + ',95%,60%)'); }
   };
   const BACK = {
     hero: P => { P(2, 9, 12, 10, '#e63946'); P(3, 19, 10, 1, '#b02a37'); },
     dino: P => { P(12, 15, 3, 3, '#6bcb77'); P(14, 17, 2, 1, '#6bcb77'); },
     wizard: P => { P(2, 9, 12, 11, '#4a2a8a'); }
+    ,
+    xmas: P => { P(2, 9, 12, 10, '#c1121f'); P(2, 19, 12, 1, '#fff'); P(2, 9, 1, 10, '#a30f1a'); P(13, 9, 1, 10, '#a30f1a'); },
+    angel: P => { P(1, 7, 2, 2, '#fff'); P(0, 8, 3, 5, '#fff'); P(1, 13, 2, 2, '#e6ecff'); P(0, 10, 1, 2, '#dfe7ff'); P(13, 7, 2, 2, '#fff'); P(13, 8, 3, 5, '#fff'); P(13, 13, 2, 2, '#e6ecff'); P(15, 10, 1, 2, '#dfe7ff'); },
+    mom: P => { const H = '#5b2d12', h = '#8a4b22'; P(3, -1, 10, 2, H); P(2, 1, 12, 6, H); P(3, 7, 10, 2, H); P(1, 3, 1, 3, H); P(14, 3, 1, 3, H); [[3, 0], [5, -1], [8, -1], [10, 0], [12, 1], [2, 3], [13, 4], [3, 6], [12, 7], [2, 5]].forEach(([x, y]) => P(x, y, 1, 1, h)); }
   };
   const bottomOf = (P, girl, col) => { if (girl) { P(3, 15, 10, 3, col); P(2, 17, 12, 1, col); } else P(4, 15, 8, 3, col); };
   const COST = {
@@ -177,8 +189,32 @@ const Extras = (() => {
     jersey: (P, g) => { P(4, 9, 8, 6, '#e63946'); P(3, 9, 1, 4, '#e63946'); P(12, 9, 1, 4, '#e63946'); P(7, 10, 2, 4, '#fff'); P(4, 9, 1, 6, '#fff'); P(11, 9, 1, 6, '#fff'); bottomOf(P, g, '#fff'); P(4, 17, 8, 1, '#e63946'); },
     uniform: (P, g) => { P(4, 9, 8, 6, '#274c77'); P(3, 9, 1, 4, '#274c77'); P(12, 9, 1, 4, '#274c77'); P(6, 9, 4, 1, '#fff'); P(7, 10, 1, 3, '#e63946'); bottomOf(P, g, g ? '#3a6ea5' : '#274c77'); },
     astro: (P, g) => { P(4, 9, 8, 6, '#e9ecef'); P(3, 9, 1, 4, '#e9ecef'); P(12, 9, 1, 4, '#e9ecef'); P(4, 12, 8, 1, '#ff7a2f'); P(5, 10, 2, 1, '#3b82f6'); P(9, 10, 2, 1, '#e63946'); bottomOf(P, g, '#e9ecef'); P(4, 17, 8, 1, '#ff7a2f'); }
+    ,
+    xmascape: (P, g) => { P(3, 9, 10, 1, '#fff'); P(4, 10, 1, 1, '#fff'); P(11, 10, 1, 1, '#fff'); P(7, 10, 2, 1, '#ffd23f'); P(3, 10, 1, 3, '#c1121f'); P(12, 10, 1, 3, '#c1121f'); },
+    santa: (P, g) => { P(4, 9, 8, 6, '#d62828'); P(3, 9, 1, 4, '#d62828'); P(12, 9, 1, 4, '#d62828'); P(3, 12, 1, 1, '#fff'); P(12, 12, 1, 1, '#fff'); P(4, 9, 8, 1, '#fff'); P(7, 10, 2, 5, '#fff'); P(4, 12, 8, 1, '#222'); P(7, 12, 2, 1, '#ffd23f'); bottomOf(P, g, '#d62828'); if (g) P(2, 17, 12, 1, '#fff'); else P(4, 17, 8, 1, '#fff'); },
+    class32: (P, g) => { P(4, 9, 8, 6, '#2b59c3'); P(3, 9, 1, 4, '#2b59c3'); P(12, 9, 1, 4, '#2b59c3'); P(6, 9, 4, 1, '#fff'); const Y = '#ffd23f', D3 = ['###', '..#', '###', '..#', '###'], D2 = ['###', '..#', '###', '#..', '###']; D3.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') P(5 + i, 10 + j, 1, 1, Y); })); D2.forEach((r, j) => [...r].forEach((c, i) => { if (c === '#') P(9 + i, 10 + j, 1, 1, Y); })); },
+    goldsuit: (P, g) => { P(4, 9, 8, 6, '#ffc928'); P(3, 9, 1, 4, '#ffc928'); P(12, 9, 1, 4, '#ffc928'); P(5, 10, 2, 1, '#fff2a8'); P(9, 13, 2, 1, '#fff2a8'); P(4, 14, 8, 1, '#d99a00'); bottomOf(P, g, '#e0a800'); const f = Math.floor(Date.now() / 230) % 3; if (f === 0) P(6, 11, 1, 1, '#fff'); if (f === 1) P(10, 10, 1, 1, '#fff'); if (f === 2) P(5, 13, 1, 1, '#fff'); },
+    angelrobe: (P, g) => { P(4, 9, 8, 6, '#fff'); P(3, 9, 1, 4, '#fff'); P(12, 9, 1, 4, '#fff'); P(3, 15, 10, 5, '#fff'); P(3, 19, 10, 1, '#ffd23f'); P(4, 14, 8, 1, '#ffd23f'); P(6, 9, 4, 1, '#ffd23f'); P(6, 16, 1, 3, '#e6ecff'); P(9, 16, 1, 3, '#e6ecff'); },
+    allblack: (P, g) => { P(4, 9, 8, 6, '#17171c'); P(3, 9, 1, 4, '#17171c'); P(12, 9, 1, 4, '#17171c'); P(3, 13, 1, 1, '#17171c'); P(12, 13, 1, 1, '#17171c'); P(5, 10, 1, 1, '#2c2c36'); P(10, 11, 1, 1, '#2c2c36'); P(6, 9, 4, 1, '#0b0b0f'); bottomOf(P, g, '#17171c'); },
+    momskin: (P, g) => { P(4, 9, 8, 6, '#ff6b5e'); P(3, 9, 1, 4, '#ff6b5e'); P(12, 9, 1, 4, '#ff6b5e'); P(5, 11, 6, 4, '#fff7d6'); P(5, 9, 1, 2, '#fff7d6'); P(10, 9, 1, 2, '#fff7d6'); P(7, 12, 2, 1, '#ff6f91'); bottomOf(P, g, '#6c5ce7'); }
   };
+
+  // ---- 머리 모양 (상점) : 기본 머리 위에 덧그려요. P(칸x, 칸y, 가로, 세로, 색) / hc = 머리 색 ----
+  const HAIR = {
+    bob: (P, c) => { P(3, 2, 1, 7, c); P(12, 2, 1, 7, c); P(4, 8, 1, 1, c); P(11, 8, 1, 1, c); P(4, 3, 8, 1, c); },
+    ponytail: (P, c) => { P(12, 2, 2, 2, c); P(13, 4, 2, 6, c); P(12, 3, 1, 1, '#ff5577'); P(13, 9, 2, 1, c); P(14, 10, 1, 1, c); },
+    twin: (P, c) => { P(1, 0, 3, 4, c); P(12, 0, 3, 4, c); P(3, 1, 1, 2, c); P(12, 1, 1, 2, c); P(3, 3, 1, 1, '#ff5577'); P(12, 3, 1, 1, '#ff5577'); P(0, 4, 2, 4, c); P(14, 4, 2, 4, c); },
+    bun: (P, c) => { P(5, -1, 6, 2, c); P(6, -2, 4, 1, c); P(5, 1, 6, 1, '#ff5577'); P(7, -1, 1, 1, 'rgba(255,255,255,.35)'); },
+    perm: (P, c) => { P(2, 0, 12, 2, c); P(3, -1, 10, 1, c); P(2, 2, 2, 5, c); P(12, 2, 2, 5, c); P(1, 3, 1, 3, c); P(14, 3, 1, 3, c); [[3, 0], [6, -1], [9, 0], [12, 1], [2, 4], [13, 3], [4, 1], [10, 1]].forEach(([x, y]) => P(x, y, 1, 1, 'rgba(0,0,0,.2)')); },
+    wave: (P, c) => { P(3, 2, 1, 6, c); P(2, 6, 1, 4, c); P(3, 9, 1, 3, c); P(12, 2, 1, 6, c); P(13, 6, 1, 4, c); P(12, 9, 1, 3, c); P(2, 10, 1, 1, 'rgba(0,0,0,.15)'); P(13, 10, 1, 1, 'rgba(0,0,0,.15)'); },
+    pompa: (P, c) => { P(4, 0, 8, 1, c); P(5, -1, 6, 1, c); P(6, -2, 3, 1, c); P(4, 3, 1, 1, 'rgba(0,0,0,.18)'); P(11, 3, 1, 1, 'rgba(0,0,0,.18)'); },
+    braid: (P, c) => { P(3, 2, 1, 3, c); P(2, 5, 2, 2, c); P(3, 7, 2, 2, c); P(2, 9, 2, 2, c); P(3, 11, 2, 2, c); P(2, 13, 2, 1, '#ff5577'); },
+    rainbowhair: (P, c) => { P(3, 2, 1, 9, c); P(12, 2, 1, 9, c); P(4, 0, 8, 1, c); P(5, -1, 6, 1, c); },
+    silverstar: (P, c) => { P(3, 2, 1, 10, c); P(12, 2, 1, 10, c); P(4, 0, 8, 1, c); const f = Math.floor(Date.now() / 200) % 4; [[2, 4], [13, 7], [3, 11], [12, 3]].forEach(([x, y], i) => { if ((f + i) % 4 < 2) P(x, y, 1, 1, '#fff'); }); P(11, 1, 1, 1, '#ffe066'); }
+  };
+  const hairColor = (id, base) => id === 'rainbowhair' ? 'hsl(' + Math.floor(Date.now() / 12) % 360 + ',95%,62%)' : id === 'silverstar' ? '#dfe6ff' : base;
   return {
+    hair: (id, P, c) => { if (HAIR[id]) HAIR[id](P, c); }, hairColor,
     hat: (id, P) => { if (HAT[id]) HAT[id](P); },
     cost: (id, P, g, sk, bt) => { if (COST[id]) COST[id](P, g, sk, bt); },
     back: (id, P) => { if (BACK[id]) BACK[id](P); }
@@ -235,6 +271,17 @@ const Pets = (() => {
   SP.angelheart = V('heart', { K: '#8a6aa0', R: '#ffffff', L: '#ffe3f0', P: '#ffd23f' }, { c: '#ffe9a0' });
   SP.goldendrum = V('drum', { K: '#5a3b00', M: '#ffc928', H: '#fff2a8', W: '#fffbe0', P: '#ff9f1c' }, { c: '#fffbd0' });
   SP.rainbowbutter = V('butter', { K: '#2b1b12', P: '#ff7eb6', Q: '#ffd0e6' }, { rainbow: 1, c: '#ffffff' });
+  // ---- 1개 한정 펫 (뽑기 전용·한 명이 뽑으면 품절) ----
+  SP.pig = S({ K: '#2b1b12', P: '#ffb3c7', D: '#ff8fab' }, ['..KK....KK..', '.KPPK..KPPK.', '.KPPKKKKPPK.', 'KPPPPPPPPPPK', 'KPPKPPPPKPPK', 'KPPPPPPPPPPK', 'KPPDDDDDDPPK', 'KPPDKDDKDPPK', '.KPPDDDDPPK.', '.KPPPPPPPPK.', '..KPPPPPPK..', '...KK..KK...']);
+  SP.sheep = S({ K: '#2b1b12', W: '#f5f5f5', F: '#f1d9b8' }, ['..KKKKKKKK..', '.KWWWWWWWWK.', 'KWWKKKKKKWWK', 'KWKFFFFFFKWK', 'KWKFKFFKFKWK', 'KWKFFFFFFKWK', 'KWKFFKKFFKWK', '.KWKFFFFKWK.', '.KWWKKKKWWK.', '.KWWWWWWWWK.', '..KWWWWWWK..', '..KK....KK..']);
+  const TIGER = ['.KK......KK.', 'KOOK....KOOK', 'KOOOKKKKOOOK', 'KODOODDOODOK', 'KOOKOOOOKOOK', 'KDOOOPPOOODK', '.KOOOKKOOOK.', '..KOODDOOK..', '.KOOOOOOOOK.', '.KDOOOOOODK.', '.KOOOOOOOOK.', '..KKKKKKKK..'];
+  SP.whitetiger = Object.assign(S({ K: '#1a1f33', O: '#f4f7fb', D: '#2f3e66', P: '#ff8fa3' }, TIGER), { fx: { c: '#bfe8ff' } });
+  SP.kumiho = Object.assign(S({ K: '#4a2200', O: '#ff9f43', W: '#fff' }, ['..KK....KK..', '.KOOK..KOOK.', '.KOOOKKOOOK.', '.KOOOOOOOOK.', '.KOKOOOOKOK.', '.KOWWOOWWOK.', '..KWWKKWWK..', '...KWWWWK...', 'KK.KOOOOK.KK', 'KWKOOWWOOKWK', 'KWOKOOOOKOWK', '.KK.KKKK.KK.']), { fx: { c: '#bfe8ff' } });
+  SP.legenddragon = V('dragon', { K: '#3a0b0b', G: '#d62839', D: '#8d0f1f', Y: '#ffd23f', R: '#ff9f1c', W: '#fff' }, { c: '#ffe08a' });
+  SP.redsheep = Object.assign(S({ K: '#2b1b12', W: '#e63946', F: '#ffe0c2' }, SP.sheep.rows), { fx: { c: '#ffd0d0' } });
+  SP.goldpig = V('pig', { K: '#5a3b00', P: '#ffd23f', D: '#ff9f1c' }, { c: '#fffbd0' });
+  SP.rainbowpig = V('pig', { K: '#2b1b12', P: '#ffb3c7', D: '#ff8fab' }, { rainbow: 1, c: '#ffffff' });
+  SP.rainbowham = V('ham', { K: '#2b1b12', C: '#f7e1bf', O: '#e8a24b', P: '#ff9aa2' }, { rainbow: 1, c: '#ffffff' });
   for (const k in SP) [].concat(SP[k]).forEach(sp => sp.rows.forEach((r, i) => { if (r.length !== 12) console.warn('pet row len', k, i, r.length); }));
   const SPK = [[-1.5, 1], [12.5, 0], [-0.5, 9.5], [12, 8.5], [5, -2.5], [13.5, 4.5], [6, 12.5]];
   function draw(ctx, id, x, y, s, t) {
@@ -251,9 +298,9 @@ const Pets = (() => {
 
 // ---- 칭호 ----
 const Titles = (() => {
-  const RC = { N: ['#5a3320', '#fff4dc'], R: ['#1c5fd1', '#dbeaff'], SR: ['#7b2ff7', '#efe0ff'], L: ['#b8860b', '#fff1b8'] };
+  const RC = { N: ['#5a3320', '#fff4dc'], R: ['#1c5fd1', '#dbeaff'], SR: ['#7b2ff7', '#efe0ff'], L: ['#b8860b', '#fff1b8'], U: ['#fff', '#d6246e'] };
   const get = id => { return typeof Shop !== 'undefined' ? Shop.find(id, 'title') || null : null; };
-  const html = id => { const t = get(id); if (!t) return ''; const c = RC[t.rare] || RC.N; return `<span class="ttl" style="display:inline-block;background:${c[1]};color:${c[0]};border:2px solid ${c[0]};border-radius:10px;padding:0 7px;font-size:.8em;line-height:1.35;white-space:nowrap">${t.name}</span>`; };
+  const html = id => { const t = get(id); if (!t) return ''; const c = RC[t.rare] || RC.N; const bg = t.rare === 'U' ? 'linear-gradient(90deg,#ff5fa2,#ffb703,#6a5cff)' : c[1], bd = t.rare === 'U' ? '#5a3320' : c[0], ts = t.rare === 'U' ? 'text-shadow:0 1px 0 #5a3320,1px 0 0 #5a3320;' : ''; return `<span class="ttl" style="display:inline-block;background:${bg};${ts}color:${c[0]};border:2px solid ${bd};border-radius:10px;padding:0 7px;font-size:.8em;line-height:1.35;white-space:nowrap">${t.name}</span>`; };
   const color = id => { const t = get(id); return t ? (RC[t.rare] || RC.N)[0] : '#5a3320'; };
   return { get, html, color, RC };
 })();
@@ -286,6 +333,20 @@ const Shop = (() => {
    ['t_fav', '선생님의 최애', 'SR'], ['t_secret', '선생님의 비밀 병기', 'SR'], ['t_hero', '선생님의 영웅', 'SR'], ['t_happy', '선생님의 행복', 'SR'],
    ['t_zero', '선생님이 제일 아끼는 제자', 'L'], ['t_only', '선생님의 하나뿐인 보물', 'L']]
     .forEach(([id, n, r]) => add('title', id, n, null, r, { limited: true, tag: '한정판' }));
+  // ---- 머리 모양 (cfg.hairX) ----
+  [['bob', '단발머리', 60], ['ponytail', '하나로 묶은 머리', 60], ['twin', '양갈래 묶음', 70], ['bun', '똥머리', 60], ['perm', '뽀글 파마', 90, 'R'], ['wave', '긴 웨이브 머리', 80], ['pompa', '앞머리 올림', 70], ['braid', '땋은 머리', 80, 'R']]
+    .forEach(([id, n, p, r]) => add('hair', id, n, p, r || 'N'));
+  add('hair', 'rainbowhair', '무지개 머리', null, 'SR', { limited: true, shiny: true }); add('hair', 'silverstar', '별빛 은발', null, 'L', { limited: true, shiny: true });
+  // ---- 새 의상 ----
+  [['xmascape', '크리스마스 망토', 140, 'R', 'xmas'], ['santa', '산타 옷', 160, 'R'], ['class32', '3학년 2반 옷', 100, 'R']].forEach(([id, n, p, r]) => add('cost', id, n, p, r));
+  [['momskin', '엄마 스킨 (뽀글머리 엄마)', 'SR'], ['goldsuit', '황금 옷', 'L'], ['angelrobe', '천사 옷', 'SR'], ['allblack', '올블랙 수상한 옷', 'SR']].forEach(([id, n, r]) => add('cost', id, n, null, r, { limited: true, shiny: true }));
+  // ---- 뽑기 전용 모자 ----
+  [['goldcrown', '황금 왕관', 'L'], ['tiara', '다이아 티아라', 'SR'], ['flame', '불꽃 머리띠', 'SR'], ['galaxyhat', '은하 마법사 모자', 'SR'], ['rainbowbow', '무지개 리본', 'R']].forEach(([id, n, r]) => add('hat', id, n, null, r, { limited: true, shiny: true }));
+  // ---- ★ 1개 한정 (한 명이 뽑으면 품절!) ----
+  [['kumiho', '구미호'], ['whitetiger', '백호'], ['legenddragon', '전설의 드래곤'], ['redsheep', '붉은 양'], ['goldpig', '황금 돼지'], ['rainbowham', '무지개 햄스터'], ['rainbowpig', '무지개 돼지']]
+    .forEach(([id, n]) => add('pet', id, n, null, 'U', { limited: true, unique: true, shiny: true }));
+  [['t_kingdraw', '뽑기의 왕'], ['t_princess', '3학년 2반 공주'], ['t_darling', '선생님의 사랑둥이'], ['t_ruler', '3학년 2반 지배자'], ['t_chickeni', '나는야 치킨이'], ['t_jjikini', '나는야 찌킨이'], ['t_2027', '2027년']]
+    .forEach(([id, n]) => add('title', id, n, null, 'U', { limited: true, unique: true, tag: '1개 한정' }));
   // 방
   [['w_blue', '하늘색 물방울 벽지', 40], ['w_pink', '분홍 하트 벽지', 40], ['w_green', '초록 줄무늬 벽지', 40], ['w_night', '별밤 벽지', 80, 'R']].forEach(([id, n, p, r]) => add('wall', id, n, p, r || 'N'));
   [['f_check', '체크 타일 바닥', 40], ['f_grass', '잔디 바닥', 50], ['f_rug', '분홍 카펫', 60]].forEach(([id, n, p, r]) => add('floor', id, n, p, r || 'N'));
@@ -293,7 +354,7 @@ const Shop = (() => {
   add('decoW', 'dw_neon', '네온 사인', null, 'SR', { limited: true });
   [['dl_bed', '침대', 120], ['dl_shelf', '책장', 100], ['dl_plant', '화분', 50], ['dl_tv', '게임기 TV', 150, 'R']].forEach(([id, n, p, r]) => add('decoL', id, n, p, r || 'N'));
   [['dr_desk', '책상과 컴퓨터', 120], ['dr_vend', '치킨 자판기', 160, 'R'], ['dr_piano', '피아노', 180, 'R'], ['dr_tank', '어항', 90]].forEach(([id, n, p, r]) => add('decoR', id, n, p, r || 'N'));
-  const CATS = [['pet', '🐾 펫'], ['hat', '👑 모자'], ['cost', '👕 의상'], ['title', '🏷 칭호'], ['wall', '🧱 벽지'], ['floor', '🟫 바닥'], ['decoW', '🖼 벽 장식'], ['decoL', '🛏 왼쪽 가구'], ['decoR', '🖥 오른쪽 가구']];
+  const CATS = [['pet', '🐾 펫'], ['hair', '💇 머리'], ['hat', '👑 모자'], ['cost', '👕 의상'], ['title', '🏷 칭호'], ['wall', '🧱 벽지'], ['floor', '🟫 바닥'], ['decoW', '🖼 벽 장식'], ['decoL', '🛏 왼쪽 가구'], ['decoR', '🖥 오른쪽 가구']];
   const find = (id, cat) => L.find(x => x.id === id && (!cat || x.cat === cat)), list = cat => L.filter(x => x.cat === cat);
   Object.assign(find, { all: L, CATS, list, find, byCat: cat => list(cat) });
   return find;
@@ -306,15 +367,15 @@ const Shop = (() => {
 const Acct = (() => {
   const LK = 'ybg_acct';
   const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 } };
-  const DEF_DAILY = 200, DEF_GACHA = 50;
-  const GACHA = { rate: { R: 60, SR: 30, L: 10 }, refund: { R: 15, SR: 35, L: 70 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
+  const DEF_DAILY = 0, DEF_GACHA = 50; // 하루 최대 코인: 0 = 제한 없음
+  const GACHA = { rate: { R: 74, SR: 20, L: 5, U: 1 }, refund: { R: 15, SR: 35, L: 70, U: 0 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
   const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
   const nameKey = n => encodeURIComponent(String(n)).replace(/\./g, '%2E');
   const pad = n => String(n).padStart(2, '0');
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
   const withTO = (p, ms = 9000) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
   const ownKey = (cat, id) => cat + ':' + id;
-  const ROOM_CATS = ['wall', 'floor', 'decoW', 'decoL', 'decoR'], CFG_CATS = { pet: 'pet', title: 'title', hat: 'hat', cost: 'cost' };
+  const ROOM_CATS = ['wall', 'floor', 'decoW', 'decoL', 'decoR'], CFG_CATS = { pet: 'pet', title: 'title', hat: 'hat', cost: 'cost', hair: 'hairX' };
   let cache = null, rulesP = null;
   try { cache = JSON.parse(localStorage.getItem(LK)); } catch (e) { cache = null; }
   const saveCache = () => { try { localStorage.setItem(LK, JSON.stringify(cache)); } catch (e) {} };
@@ -346,7 +407,7 @@ const Acct = (() => {
   function loadRules() {
     if (rulesP) return rulesP;
     rulesP = (async () => { const def = { rules: DEF_RULES, daily: DEF_DAILY, gacha: DEF_GACHA }; if (!remote()) return def;
-      try { const snap = await withTO((await dbRef('config/coin')).once('value'), 6000), v = snap.val() || {}; return { rules: Object.assign({}, DEF_RULES, v.rules || {}), daily: +v.daily > 0 ? +v.daily : DEF_DAILY, gacha: +v.gacha > 0 ? +v.gacha : DEF_GACHA }; } catch (e) { return def; } })();
+      try { const snap = await withTO((await dbRef('config/coin')).once('value'), 6000), v = snap.val() || {}; return { rules: Object.assign({}, DEF_RULES, v.rules || {}), daily: +v.dailyCap > 0 ? +v.dailyCap : DEF_DAILY, gacha: +v.gacha > 0 ? +v.gacha : DEF_GACHA }; } catch (e) { return def; } })();
     return rulesP;
   }
   // 이름 + 비밀번호로 들어가기(없으면 새로 만들기). cfg = 새 계정이면 쓸 캐릭터 모양
@@ -384,7 +445,7 @@ const Acct = (() => {
   async function award(gid, score) {
     if (!me()) return null; const R = await loadRules(), rule = R.rules[gid] || { div: 10, max: 30 };
     const want = score > 0 ? Math.max(1, Math.min(rule.max, Math.floor(score / rule.div))) : 0; if (!want) return { got: 0, want: 0, total: cache.coins, daily: R.daily, dayCoins: cache.dayCoins };
-    let got = 0; const step = rec => { const r = Object.assign({}, rec), t = today(); if (r.day !== t) { r.day = t; r.dayCoins = 0; } const room = Math.max(0, R.daily - (r.dayCoins || 0)); got = Math.min(want, room); r.coins = (r.coins || 0) + got; r.dayCoins = (r.dayCoins || 0) + got; return r; };
+    let got = 0; const step = rec => { const r = Object.assign({}, rec), t = today(); if (r.day !== t) { r.day = t; r.dayCoins = 0; } const room = R.daily > 0 ? Math.max(0, R.daily - (r.dayCoins || 0)) : 1e9; got = Math.min(want, room); r.coins = (r.coins || 0) + got; r.dayCoins = (r.dayCoins || 0) + got; return r; };
     let r;
     if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); const out = await tx(ref, cur => cur ? step(cur) : null); if (!out) return null; r = out; } catch (e) { return null; } }
     else r = step(cache);
@@ -408,22 +469,32 @@ const Acct = (() => {
     cache = Object.assign({}, cache, { coins: r.coins, owned: r.owned }); saveCache(); return { ok: true, coins: cache.coins };
   }
   // 입기/쓰기/꾸미기. id 가 null 이면 벗기
-  // 랜덤 뽑기: 한정판(펫·칭호·벽 장식) 중에서 확률대로 하나. 이미 가진 거면 코인을 일부 돌려줘요
+  // 랜덤 뽑기: 한정판 중에서 확률대로 하나. 겹치면 코인을 일부 돌려줘요. ★ 1개 한정(unique)은 한 명이 뽑으면 품절 (config/unique/…)
   const gachaPool = () => Shop.all.filter(x => x.limited);
-  function gachaRoll() {
-    const rt = GACHA.rate, tot = rt.R + rt.SR + rt.L; let r = Math.random() * tot, rare = r < rt.L ? 'L' : r < rt.L + rt.SR ? 'SR' : 'R';
-    let pool = gachaPool().filter(x => x.rare === rare); if (!pool.length) pool = gachaPool();
-    return pool[Math.floor(Math.random() * pool.length)];
+  const ukey = (cat, id) => cat + '_' + id;
+  async function uniqueMap() { if (!remote()) return null; try { const ref = await dbRef('config/unique'); return (await withTO(ref.once('value'), 7000)).val() || {}; } catch (e) { return null; } }
+  function gachaRoll(taken) { // taken = 이미 주인이 있는 1개 한정 목록 (null 이면 1개 한정은 안 나와요)
+    const rt = GACHA.rate, uniq = taken ? gachaPool().filter(x => x.unique && !taken[ukey(x.cat, x.id)]) : [], norm = gachaPool().filter(x => !x.unique);
+    const rU = uniq.length ? rt.U : 0, tot = rt.R + rt.SR + rt.L + rU; let r = Math.random() * tot, rare;
+    if (r < rU) rare = 'U'; else if (r < rU + rt.L) rare = 'L'; else if (r < rU + rt.L + rt.SR) rare = 'SR'; else rare = 'R';
+    const pool = rare === 'U' ? uniq : norm.filter(x => x.rare === rare), p = pool.length ? pool : norm;
+    return p[Math.floor(Math.random() * p.length)];
   }
   async function gacha() {
     if (!me()) return { ok: false, err: '먼저 로그인해요!' };
-    const R = await loadRules(), cost = R.gacha, it = gachaRoll(), key = ownKey(it.cat, it.id), back = GACHA.refund[it.rare] || 0; let dup = false;
+    const R = await loadRules(), cost = R.gacha; if (cache.coins < cost) return { ok: false, err: '코인이 모자라요! (뽑기 ' + cost + '코인)' };
+    let it = gachaRoll(await uniqueMap()), claimRef = null;
+    if (it.unique) { // 1개 한정: 먼저 내 것으로 찜해요 (동시에 뽑아도 한 명만 성공)
+      try { const ref = await dbRef('config/unique/' + ukey(it.cat, it.id)), got = await tx(ref, cur => cur ? null : { n: cache.name, t: Date.now() }); if (got) claimRef = ref; } catch (e) {}
+      if (!claimRef) it = gachaRoll(null);
+    }
+    const key = ownKey(it.cat, it.id), back = GACHA.refund[it.rare] || 0; let dup = false;
     const step = rec => { if (!rec || (rec.coins || 0) < cost) return null; const r = Object.assign({}, rec); r.coins = rec.coins - cost; r.owned = Object.assign({}, rec.owned || {}); dup = !!r.owned[key];
       if (dup) r.coins += back; else r.owned[key] = 1; return r; };
-    let r; try { if (remote()) { const ref = await dbRef('players/' + nameKey(cache.name)); r = await tx(ref, cur => step(cur)); } else r = step(cache); } catch (e) { return { ok: false, err: '서버에 연결하지 못했어요. 다시 해 봐요!' }; }
-    if (!r) return { ok: false, err: cache && cache.coins < cost ? '코인이 모자라요! (뽑기 ' + cost + '코인)' : '뽑지 못했어요. 다시 해 봐요!' };
+    let r; try { if (remote()) { const ref = await dbRef('players/' + nameKey(cache.name)); r = await tx(ref, cur => step(cur)); } else r = step(cache); } catch (e) { if (claimRef) { try { await claimRef.remove(); } catch (e2) {} } return { ok: false, err: '서버에 연결하지 못했어요. 다시 해 봐요!' }; }
+    if (!r) { if (claimRef) { try { await claimRef.remove(); } catch (e2) {} } return { ok: false, err: cache && cache.coins < cost ? '코인이 모자라요! (뽑기 ' + cost + '코인)' : '뽑지 못했어요. 다시 해 봐요!' }; }
     cache = { name: cache.name, pinh: cache.pinh, coins: r.coins, owned: r.owned, room: r.room || cache.room || {}, day: r.day || cache.day, dayCoins: r.dayCoins || 0 }; saveCache();
-    return { ok: true, item: it, dup, back: dup ? back : 0, coins: cache.coins, cost };
+    return { ok: true, item: it, dup, back: dup ? back : 0, coins: cache.coins, cost, unique: !!it.unique };
   }
   async function equip(cat, id) {
     if (!me()) return false; const p = profile(); if (!p) return false;
@@ -439,7 +510,7 @@ const Acct = (() => {
     if (remote()) { try { const ref = await dbRef('players/' + nameKey(cache.name)); await withTO(ref.update({ cfg })); } catch (e) {} }
   }
   function logout() { cache = null; try { localStorage.removeItem(LK); localStorage.removeItem('ybg_profile'); } catch (e) {} }
-  return { gacha, gachaPool, GACHA, DEF_GACHA, COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
+  return { gacha, gachaPool, uniqueMap, ukey, GACHA, DEF_GACHA, COIN, remote, me, enter, refresh, award, reward, owns, buy, equip, syncCfg, logout, toast, loadRules, today, nameKey, DEF_RULES, DEF_DAILY, ownKey };
 })();
 
 /* ===== 전체 화면 버튼 (모든 게임) : 나가기 버튼 옆에 자동으로 생겨요 ===== */
@@ -476,23 +547,28 @@ const Lock = (() => {
   const isRemote = () => typeof Acct !== 'undefined' && Acct.remote();
   const withTO = (p, ms) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
   const now = () => Date.now() + off;
-  let until = null, ready = false, errored = false;
+  let until = null, ready = false, errored = false, cf = { on: true, start: 20, end: 6 };
+  const kHour = ms => new Date(ms + 9 * 3600e3).getUTCHours(); // 한국 시간 (기기 시계 설정과 상관없이)
+  const inCurfew = () => { if (!cf.on) return false; const h = kHour(now()); return cf.start > cf.end ? (h >= cf.start || h < cf.end) : (h >= cf.start && h < cf.end); };
+  const toCurfew = () => { if (!cf.on || inCurfew()) return Infinity; const d = new Date(now() + 9 * 3600e3); let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), cf.start) - 9 * 3600e3; if (t <= now()) t += 864e5; return t - now(); };
   const locked = () => !(until > now());
   async function start() {
     if (!isRemote()) { ready = true; return; }
     try { const db = await withTO(Net.db(), 9000);
       try { off = (await withTO(db.ref('.info/serverTimeOffset').once('value'), 3000)).val() || 0; } catch (e) {}
       db.ref('config/lock').on('value', snap => { const v = snap.val(); until = v && +v.until > 0 ? +v.until : 0; ready = true; errored = false; subs.forEach(f => f()); }, () => { errored = true; ready = true; subs.forEach(f => f()); });
+      db.ref('config/curfew').on('value', snap => { const v = snap.val(); if (v) cf = { on: v.on !== false, start: Math.min(23, Math.max(0, +v.start >= 0 ? +v.start : 20)), end: Math.min(23, Math.max(0, +v.end >= 0 ? +v.end : 6)) }; else cf = { on: true, start: 20, end: 6 }; subs.forEach(f => f()); }, () => {});
       setInterval(() => subs.forEach(f => f()), 5000);
     } catch (e) { errored = true; ready = true; subs.forEach(f => f()); }
   }
   const sub = f => { subs.push(f); if (ready) f(); };
-  const info = () => ({ ready, locked: ready && !errored && locked(), errored, until, left: until > now() ? until - now() : 0 });
+  const info = () => { const cur = ready && !errored && inCurfew(), l = until > now() ? until - now() : 0; return { ready, curfew: cur, curfewCfg: cf, locked: ready && !errored && (cur || locked()), errored, until, left: Math.min(l || Infinity, toCurfew()) === Infinity ? 0 : Math.min(l || Infinity, toCurfew()) }; };
+  async function setCurfew(v) { const db = await withTO(Net.db(), 9000); await withTO(db.ref('config/curfew').set(v), 8000); }
   async function set(minutes) { // minutes: 0 = 잠그기, 숫자 = 그 분 동안 풀기, Infinity = 직접 잠글 때까지
     const db = await withTO(Net.db(), 9000), u = minutes > 0 ? (isFinite(minutes) ? now() + minutes * 60000 : 4102444800000) : 0;
     await withTO(db.ref('config/lock').set({ until: u }), 8000); return u;
   }
-  return { start, sub, info, set, now };
+  return { start, sub, info, set, setCurfew, now };
 })();
 // 게임 페이지(/games/…)에서는 잠겨 있으면 화면을 덮어요. 연결이 안 되면 게임이 막히지 않게 그냥 열어 줘요.
 (function () {
@@ -507,7 +583,8 @@ const Lock = (() => {
   function hide() { if (ov) { ov.remove(); ov = null; } }
   function update() {
     const i = Lock.info(); if (!i.ready) return;
-    if (i.locked) { clearTimeout(to); show('지금은 게임을 잠가 두었어요', '선생님이 열어 주시면 할 수 있어요!'); warned = false; }
+    if (i.curfew) { clearTimeout(to); show('시간이 늦었어요. 게임은 그만~ 🌙', '푹 자고 내일 다시 만나요! (마이룸·상점·뽑기는 볼 수 있어요)'); warned = false; }
+    else if (i.locked) { clearTimeout(to); show('지금은 게임을 잠가 두었어요', '선생님이 열어 주시면 할 수 있어요!'); warned = false; }
     else { clearTimeout(to); hide(); if (!i.errored && i.left > 0 && i.left < 62000 && !warned) { warned = true; Acct.toast('⏰ 1분 뒤에 게임이 잠겨요! 마무리해요', 6000); } if (i.left > 70000) warned = false; }
   }
   function init() { if (!Acct.remote()) return; show('게임을 열고 있어요…'); to = setTimeout(hide, 9000); Lock.sub(update); Lock.start(); }

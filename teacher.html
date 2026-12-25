@@ -46,6 +46,8 @@ small{color:#8a6a50}
         <input type="number" id="lkMin" min="1" value="30" style="width:70px"> 분 <button class="btn s" id="lkCustom">풀기</button>
         <button class="btn r" id="lkLock">🔒 지금 잠그기</button>
       </div>
+      <div class="bar" style="margin-top:8px"><label><input type="checkbox" id="cfOn"> 🌙 밤 자동 잠금</label> <select id="cfStart"></select>시부터 <select id="cfEnd"></select>시까지 <button class="btn s" id="cfSave">저장</button></div>
+      <small>밤 자동 잠금 시간에는 선생님이 풀어도 잠겨 있어요. (학생 화면: "시간이 늦었어요. 게임은 그만~") 특별히 늦게 열고 싶으면 체크를 끄세요.</small>
       <small>잠겨 있으면 모든 게임 화면이 "선생님이 열어 주시면 할 수 있어요"로 가려져요. 마이룸·상점·뽑기는 잠금과 상관없이 열려 있어요. 시간이 다 되기 1분 전에 학생 화면에 알림이 떠요.</small>
     </div>
     <div class="panel">
@@ -68,6 +70,11 @@ small{color:#8a6a50}
       <small>비밀번호를 잊은 친구는 "비밀번호 초기화"를 눌러 주세요. 그 친구가 같은 이름으로 다시 들어오면 새 비밀번호를 정할 수 있어요.</small>
     </div>
     <div class="panel">
+      <h2>🌟 1개 한정 현황 <button class="btn s" id="uniReload">🔄</button></h2>
+      <small>뽑기에서 한 명이 뽑으면 품절돼요. "회수"를 누르면 그 학생에게서 빼앗고 다시 뽑기에 넣어요.</small>
+      <div id="uniList" style="margin-top:6px"></div>
+    </div>
+    <div class="panel">
       <h2>🏆 명예의 전당 관리 <button class="btn s" id="hofReload">🔄 불러오기</button></h2>
       <small>게임별 기록에서 이름을 지울 수 있어요. 지우면 우리 반 전체 순위에서 바로 사라져요.</small>
       <div class="bar" style="margin-top:8px">이름으로 모든 게임에서 한꺼번에 지우기: <select id="hofName"></select> <button class="btn r" id="hofAll">🗑 이 학생 기록 전부 지우기</button></div>
@@ -75,9 +82,9 @@ small{color:#8a6a50}
     </div>
     <div class="panel">
       <h2>⚙️ 코인 규칙</h2>
-      <small>게임 점수 ÷ "점수 몇 점당 1코인" = 받는 코인. 한 판 최대와 하루 최대를 넘으면 더 못 받아요.</small>
+      <small>게임 점수 ÷ "점수 몇 점당 1코인" = 받는 코인. 한 판 최대를 넘으면 더 못 받아요. 하루 최대는 0이면 제한이 없어요.</small>
       <table class="rules" id="rt" style="margin-top:6px"><thead><tr><th>게임</th><th>점수 몇 점당 1코인</th><th>한 판 최대 코인</th></tr></thead><tbody></tbody></table>
-      <div class="bar" style="margin-top:8px">하루 최대 코인 <input type="number" id="daily" min="10" step="10"> &nbsp; 🎰 뽑기 1번 <input type="number" id="gachaCost" min="1" step="5"> 코인 <button class="btn g" id="saveRules">💾 규칙 저장</button> <button class="btn s" id="resetRules">기본값으로</button></div>
+      <div class="bar" style="margin-top:8px">하루 최대 코인 <input type="number" id="daily" min="0" step="10" style="width:90px"> <small>(0 = 제한 없음)</small> &nbsp; 🎰 뽑기 1번 <input type="number" id="gachaCost" min="1" step="5"> 코인 <button class="btn g" id="saveRules">💾 규칙 저장</button> <button class="btn s" id="resetRules">기본값으로</button></div>
     </div>
   </div>
 </main>
@@ -112,7 +119,7 @@ function paint() {
   $('cnt').textContent = sel.size + '명 선택';
   $('tb').querySelectorAll('input[data-k]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.k) : sel.delete(c.dataset.k); $('cnt').textContent = sel.size + '명 선택'; });
   $('tb').querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { const p = players.find(x => x.k === b.dataset.pin); if (!confirm(`${p.name} 학생의 비밀번호를 초기화할까요?`)) return; try { await withTO((await dbRef('players/' + p.k + '/pinh')).remove()); say(`${p.name} 비밀번호를 초기화했어요. 다시 들어오면 새로 정할 수 있어요.`, true); load(); } catch (e) { say('실패했어요.'); } });
-  $('tb').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const p = players.find(x => x.k === b.dataset.del); if (!confirm(`${p.name} 학생의 계정(코인·물건 포함)을 완전히 지울까요? 되돌릴 수 없어요.`)) return; try { await withTO((await dbRef('players/' + p.k)).remove()); say(`${p.name} 계정을 지웠어요.`, true); load(); } catch (e) { say('실패했어요.'); } });
+  $('tb').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { const p = players.find(x => x.k === b.dataset.del); if (!confirm(`${p.name} 학생의 계정(코인·물건 포함)을 완전히 지울까요? 되돌릴 수 없어요.`)) return; try { const o = p.owned || {}; for (const key of Object.keys(o)) { const [c, ...r] = key.split(':'), it = Shop.find(r.join(':'), c); if (it && it.unique) { const ref = await dbRef('config/unique/' + Acct.ukey(c, it.id)); const cur = (await ref.once('value')).val(); if (cur && cur.n === p.name) await ref.remove(); } } await withTO((await dbRef('players/' + p.k)).remove()); say(`${p.name} 계정을 지웠어요.`, true); load(); } catch (e) { say('실패했어요.'); } });
 }
 async function eachSel(fn) {
   if (!sel.size) { say('먼저 학생을 선택해요!'); return 0; }
@@ -126,6 +133,12 @@ async function giveCoins(sign) {
 }
 async function gift() {
   const [cat, id] = $('gift').value.split('|'), it = Shop.find(id, cat);
+  if (it.unique) {
+    if (sel.size !== 1) return say('🌟 1개 한정 아이템은 학생 한 명만 골라서 선물할 수 있어요.');
+    const k = [...sel][0], p = players.find(x => x.k === k);
+    const got = await Acct.uniqueMap(); if (got && got[Acct.ukey(cat, id)]) return say('이미 ' + got[Acct.ukey(cat, id)].n + ' 학생이 가진 아이템이에요. (아래 "1개 한정 현황"에서 회수할 수 있어요)');
+    try { await (await dbRef('config/unique/' + Acct.ukey(cat, id))).set({ n: p ? p.name : k, t: Date.now() }); await (await dbRef('players/' + k + '/owned/' + Acct.ownKey(cat, id))).set(1); say('🌟 ' + (p ? p.name : k) + ' 학생에게 "' + it.name + '" 선물했어요! (이제 품절)', true); load(); loadUni(); } catch (e) { say('실패했어요. 인터넷을 확인해요.'); } return;
+  }
   const n = await eachSel(async k => (await dbRef('players/' + k + '/owned/' + Acct.ownKey(cat, id))).set(1));
   if (n) { say(`${n}명에게 🎁 "${it.name}" 선물했어요! (마이룸 보관함에 들어가요)`, true); load(); }
 }
@@ -133,17 +146,19 @@ const RULEKEYS = Object.keys(GAMES);
 async function loadRules() {
   const R = await Acct.loadRules(); const T = $('rt').querySelector('tbody');
   T.innerHTML = RULEKEYS.map(g => `<tr><td class="n">${GAMES[g]}</td><td><input type="number" min="1" data-g="${g}" data-f="div" value="${(R.rules[g] || Acct.DEF_RULES[g]).div}"></td><td><input type="number" min="1" data-g="${g}" data-f="max" value="${(R.rules[g] || Acct.DEF_RULES[g]).max}"></td></tr>`).join('');
-  $('daily').value = R.daily; $('gachaCost').value = R.gacha;
+  $('daily').value = R.daily || 0; $('gachaCost').value = R.gacha;
 }
 async function saveRules() {
   const rules = {}; document.querySelectorAll('#rt input').forEach(i => { const g = i.dataset.g; rules[g] = rules[g] || {}; rules[g][i.dataset.f] = Math.max(1, Math.floor(+i.value) || 1); });
-  const daily = Math.max(10, Math.floor(+$('daily').value) || 200), gacha = Math.max(1, Math.floor(+$('gachaCost').value) || 50);
-  try { await withTO((await dbRef('config/coin')).set({ rules, daily, gacha })); say('💾 코인 규칙을 저장했어요! (학생들 다음 게임부터 적용)', true); } catch (e) { say('저장하지 못했어요. Firebase 규칙에 config 가 있는지 확인해요.'); }
+  const dailyCap = Math.max(0, Math.floor(+$('daily').value) || 0), gacha = Math.max(1, Math.floor(+$('gachaCost').value) || 50);
+  try { await withTO((await dbRef('config/coin')).set({ rules, dailyCap, gacha })); say('💾 코인 규칙을 저장했어요! (학생들 다음 게임부터 적용)', true); } catch (e) { say('저장하지 못했어요. Firebase 규칙에 config 가 있는지 확인해요.'); }
 }
 function lockPaint() {
   const i = Lock.info(); if (!i.ready) return;
   const e = $('lockSt'), mins = Math.ceil(i.left / 60000);
-  if (i.errored) e.innerHTML = '⚠️ 잠금 상태를 읽지 못했어요 (Firebase 규칙에 config 가 있는지 확인)';
+  if (!i.errored) { const c = i.curfewCfg; if (!$('cfStart').dataset.s) { $('cfStart').dataset.s = 1; $('cfOn').checked = c.on; const o = Array.from({ length: 24 }, (_, h) => '<option value="' + h + '">' + h + '</option>').join(''); $('cfStart').innerHTML = o; $('cfEnd').innerHTML = o; $('cfStart').value = c.start; $('cfEnd').value = c.end; } }
+  if (i.curfew) e.innerHTML = '🌙 <b>밤 자동 잠금 시간이에요</b> (' + i.curfewCfg.end + '시에 다시 풀려요)';
+  else if (i.errored) e.innerHTML = '⚠️ 잠금 상태를 읽지 못했어요 (Firebase 규칙에 config 가 있는지 확인)';
   else if (i.locked) e.innerHTML = '🔒 <b>지금은 잠겨 있어요</b> (학생들은 게임을 못 해요)';
   else e.innerHTML = '🔓 <b>게임이 열려 있어요</b> ' + (i.until > 4000000000000 ? '— 선생님이 잠글 때까지' : '— ' + mins + '분 남았어요');
 }
@@ -173,17 +188,29 @@ $('hofAll').onclick = async () => {
   try { const u = {}; Object.keys(HOF).forEach(g => Object.keys(HOF[g] || {}).forEach(k => { if (HOF[g][k] && HOF[g][k].name === n) u['scores/' + g + '/' + k] = null; }));
     await (await dbRef('/')).update(u); say(n + ' 기록을 모두 지웠어요!', true); loadHof(); } catch (e) { say('지우지 못했어요.'); }
 };
+
+// ---- 1개 한정 현황 ----
+async function loadUni() {
+  const u = (await Acct.uniqueMap()) || {}, items = Shop.all.filter(x => x.unique);
+  $('uniList').innerHTML = items.map(it => { const o = u[Acct.ukey(it.cat, it.id)]; return '<div style="display:flex;gap:8px;align-items:center;margin:2px 0;flex-wrap:wrap"><span style="min-width:190px">' + ({ pet: '🐾', title: '🏷' }[it.cat] || '') + ' ' + esc(it.name) + '</span>' + (o ? '<b style="color:#b00">품절 · ' + esc(o.n) + '</b> <button class="btn s" data-un="' + it.cat + '|' + it.id + '">회수하고 다시 뽑기에 넣기</button>' : '<span style="color:#2a8a4a">남아 있어요</span>') + '</div>'; }).join('');
+  $('uniList').querySelectorAll('[data-un]').forEach(b => b.onclick = async () => {
+    const [c, id] = b.dataset.un.split('|'), o = u[Acct.ukey(c, id)]; if (!confirm(o.n + ' 학생에게서 이 아이템을 회수할까요?')) return;
+    try { const pk = Acct.nameKey(o.n), pr = await dbRef('players/' + pk), snap = (await pr.once('value')).val();
+      if (snap) { const up = {}; up['owned/' + Acct.ownKey(c, id)] = null; const f = { pet: 'pet', title: 'title' }[c]; if (f && snap.cfg && snap.cfg[f] === id) up['cfg/' + f] = null; await pr.update(up); }
+      await (await dbRef('config/unique/' + Acct.ukey(c, id))).remove(); say('회수했어요. 다시 뽑기에 들어가요!', true); loadUni(); load(); } catch (e) { say('실패했어요.'); } });
+}
 function initLock() {
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => setLock(b.dataset.open === 'inf' ? Infinity : +b.dataset.open));
+  $('cfSave').onclick = async () => { try { await Lock.setCurfew({ on: $('cfOn').checked, start: +$('cfStart').value, end: +$('cfEnd').value }); say('🌙 밤 자동 잠금을 저장했어요!', true); } catch (e) { say('저장하지 못했어요.'); } };
   $('lkCustom').onclick = () => setLock(Math.max(1, +$('lkMin').value || 30)); $('lkLock').onclick = () => setLock(0);
   Lock.sub(lockPaint); Lock.start();
 }
 function init() {
-  $('gift').innerHTML = Shop.CATS.map(([c, n]) => `<optgroup label="${n}">` + Shop.list(c).map(it => `<option value="${c}|${it.id}">${esc(it.name)}${it.limited ? ' ⭐한정판' : ''}</option>`).join('') + '</optgroup>').join('');
+  $('gift').innerHTML = Shop.CATS.map(([c, n]) => `<optgroup label="${n}">` + Shop.list(c).map(it => `<option value="${c}|${it.id}">${esc(it.name)}${it.unique ? ' 🌟1개한정' : it.limited ? ' ⭐뽑기' : ''}</option>`).join('') + '</optgroup>').join('');
   $('all').onclick = () => { players.forEach(p => sel.add(p.k)); paint(); }; $('none').onclick = () => { sel.clear(); paint(); };
   $('give').onclick = () => giveCoins(1); $('take').onclick = () => giveCoins(-1); $('giftBtn').onclick = gift; $('reload').onclick = load;
   $('saveRules').onclick = saveRules; $('resetRules').onclick = async () => { try { await withTO((await dbRef('config/coin')).remove()); } catch (e) {} location.reload(); };
-  load(); loadRules(); initLock(); loadHof();
+  load(); loadRules(); initLock(); loadHof(); loadUni(); $('uniReload').onclick = loadUni;
 }
 gate();
 </script>

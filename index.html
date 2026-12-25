@@ -197,7 +197,8 @@ $('#title').onclick = () => document.querySelectorAll('#title .ch').forEach((c, 
 
 // 게임 잠금 안내 (선생님이 열어 줄 때만 게임을 할 수 있어요)
 if (Acct.remote()) { Lock.sub(() => { const i = Lock.info(), b = document.getElementById('lockBan'); if (!i.ready || i.errored) { b.hidden = true; return; } b.hidden = false;
-  if (i.locked) { b.style.background = '#e6d2ff'; b.innerHTML = '🔒 지금은 게임이 잠겨 있어요. 선생님이 열어 주시면 할 수 있어요! (마이룸·상점·뽑기는 언제든 OK)'; }
+  if (i.curfew) { b.style.background = '#d9d4f5'; b.innerHTML = '🌙 시간이 늦었어요. 게임은 그만~ 내일 다시 만나요! (마이룸·상점·뽑기는 OK)'; }
+  else if (i.locked) { b.style.background = '#e6d2ff'; b.innerHTML = '🔒 지금은 게임이 잠겨 있어요. 선생님이 열어 주시면 할 수 있어요! (마이룸·상점·뽑기는 언제든 OK)'; }
   else { b.style.background = '#d8f5df'; b.innerHTML = '🔓 게임 시간이에요! ' + (i.until > 4000000000000 ? '' : '(' + Math.ceil(i.left / 60000) + '분 남았어요)'); } }); Lock.start(); }
 </script>
 </body>
