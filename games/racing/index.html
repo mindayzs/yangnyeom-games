@@ -60,7 +60,7 @@ input{font-family:inherit;font-size:26px;width:130px;text-align:center;border:4p
   🚧 <b>콘·바위</b>에 부딪히면 느려져요. 길 밖(풀밭)도 느려요!<br>
   ➡️ 길 위의 <b>화살표 판</b>을 밟으면 잠깐 빨라져요.<br>
   ⚡ <b>번개</b>를 먹으면 부스터가 저장돼요 (최대 3개). <b>스페이스바</b>나 ⚡버튼으로 써요!<br>
-  ❓ <b>물음표 상자</b>를 먹으면 퀴즈! 맞히면 <b>슈퍼 부스터</b>, 틀리면 아쉽게 느려져요. 푸는 동안 자동차는 천천히 가요.<br>
+  ❓ <b>물음표 상자</b>를 먹으면 퀴즈! 맞히면 <b>⭐ 5초 무적(콘·바위·풀밭도 문제없음!) + 슈퍼 부스터 + 코인 +4</b>! 틀려도 조금만 느려져요. 푸는 동안 자동차는 천천히 가요.<br>
   👥 방 코드로 2~4명이 같이 달릴 수 있어요!</div>
   <button class="btn" id="hofb">🏆 명예의 전당 (선택한 코스)</button>
   <div id="hofbox" hidden style="margin-top:6px"></div>
@@ -225,7 +225,10 @@ function render(tt) {
   // 내 자동차
   const car = CARS[g.car], bob = (g.speed > 100 ? Math.sin(tt * 40) * 1.2 : 0) + (g.x < -1 || g.x > 1 ? Math.sin(tt * 60) * 2 : 0);
   if (g.boostT > 0) { cx.fillStyle = 'rgba(255,170,30,.85)'; const fl = 20 + Math.random() * 18; cx.beginPath(); cx.moveTo(W / 2 - 45, H - 12 + bob); cx.lineTo(W / 2 - 30, H - 12 + fl + bob); cx.lineTo(W / 2 - 15, H - 12 + bob); cx.fill(); cx.beginPath(); cx.moveTo(W / 2 + 15, H - 12 + bob); cx.lineTo(W / 2 + 30, H - 12 + fl + bob); cx.lineTo(W / 2 + 45, H - 12 + bob); cx.fill(); }
+  if (g.inv > 0) { const hh = (tt * 360) % 360; cx.fillStyle = `hsla(${hh},100%,72%,.55)`; cx.beginPath(); cx.ellipse(W / 2, H - 50 + bob, 130, 70, 0, 0, 7); cx.fill(); cx.globalAlpha = g.inv < 1 ? (Math.floor(tt * 10) % 2 ? .4 : 1) : 1; }
   drawCar(cx, W / 2, H - 12 + bob, 170, COLORS[myCol], car.id, g.steer * 1.2, g.hitT, headOf(prof.cfg, 'me'));
+  cx.globalAlpha = 1;
+  if (g.inv > 0) { for (let i = 0; i < 6; i++) { const a = tt * 3 + i * 1.05, x = W / 2 + Math.cos(a) * 110, y = H - 60 + Math.sin(a * 1.3) * 50; cx.fillStyle = `hsl(${(i * 60 + tt * 200) % 360},95%,65%)`; cx.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 10, q = k * Math.PI / 5; cx.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r); } cx.closePath(); cx.fill(); } }
   cx.restore();
   if (g.boostT > 0) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 2; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, r1 = 190 + Math.random() * 60; cx.beginPath(); cx.moveTo(W / 2 + Math.cos(a) * r1, H / 2 + Math.sin(a) * r1 * .8); cx.lineTo(W / 2 + Math.cos(a) * (r1 + 60), H / 2 + Math.sin(a) * (r1 + 60) * .8); cx.stroke(); } }
   hud(tt);
@@ -240,6 +243,8 @@ function hud(tt) {
   // 진행 막대
   c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 150, 38, 300, 8);
   all.slice().reverse().forEach(r => { const p = Math.min(1, r.d / (LAPS * TL)); c.fillStyle = COLORS[r.col % COLORS.length]; c.strokeStyle = r.me ? '#fff' : '#333'; c.lineWidth = r.me ? 3 : 2; c.beginPath(); c.arc(W / 2 - 150 + 300 * p, 42, r.me ? 7 : 5, 0, 7); c.fill(); c.stroke(); });
+  if (g.inv > 0) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(W / 2 - 60, 52, 120, 10); c.fillStyle = `hsl(${(tt * 300) % 360},90%,60%)`; c.fillRect(W / 2 - 60, 52, 120 * Math.min(1, g.inv / 5), 10); c.font = "18px 'MyFont'"; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.fillStyle = '#7b2cbf'; c.strokeText('무적!', W / 2, 80); c.fillText('무적!', W / 2, 80); }
+  if (g.right > 0) { c.textAlign = 'left'; c.font = "20px 'MyFont'"; c.lineWidth = 5; c.strokeStyle = '#fff'; c.fillStyle = '#b8860b'; const cq = '퀴즈 코인 +' + g.right * QCOIN; c.strokeText(cq, 10, 58); c.fillText(cq, 10, 58); }
   // 번개 칸
   for (let i = 0; i < 3; i++) { c.fillStyle = i < g.stock ? '#ffb703' : 'rgba(255,255,255,.55)'; c.strokeStyle = '#5a3320'; c.lineWidth = 3; c.beginPath(); c.arc(30 + i * 40, H - 34, 16, 0, 7); c.fill(); c.stroke(); if (i < g.stock) { c.fillStyle = '#fff'; c.font = "20px 'MyFont'"; c.textAlign = 'center'; c.fillText('⚡', 30 + i * 40, H - 27); } }
   c.textAlign = 'right'; c.font = "22px 'MyFont'"; c.lineWidth = 5; c.strokeStyle = '#fff'; c.fillStyle = '#5a3320'; const kmh = Math.round(g.speed / MAXV * 200) + '㎞/h'; c.strokeText(kmh, W - 10, H - 14); c.fillText(kmh, W - 10, H - 14);
@@ -259,13 +264,13 @@ function standings() {
 
 // ====================== 달리기 규칙 ======================
 let G = null, raf = 0, mode = 'solo', keys = {}, touch = { L: false, R: false };
-const QSEC = 7;
+const QSEC = 7, QCOIN = 4; // 정답 하나마다 코인 +4 (끝나고 한꺼번에 받아요)
 let qList = [];
 function nextQ() { if (!qList.length) qList = QUESTIONS.map((_, i) => i).sort(() => Math.random() - .5); return QUESTIONS[qList.pop()]; }
 function startRace(roster) {
   rewarded = false; buildCourse(course); show('race'); keys = {}; touch = { L: false, R: false };
   const res = roster.map((r, i) => Object.assign({ d: 0, v: 0, x: -.6 + (i + 1) * .3, td: 0, tx: 0, tv: 0, tt: performance.now(), fm: null, _pct: 0 }, r));
-  G = { dist: 0, x: 0, speed: 0, boostT: 0, boostMul: 1, stock: 0, quiz: null, car: myCar, t0: performance.now() + 3200, fin: false, finMs: 0, right: 0, wrong: 0, steer: 0, hitT: 0, shake: 0, bg: 0, msg: '', msgT: 0, msgCol: '#e8453c', rs: res, last: performance.now(), sent: 0, allHit: [] };
+  G = { dist: 0, x: 0, speed: 0, boostT: 0, boostMul: 1, stock: 0, quiz: null, car: myCar, t0: performance.now() + 3200, fin: false, finMs: 0, right: 0, wrong: 0, inv: 0, steer: 0, hitT: 0, shake: 0, bg: 0, msg: '', msgT: 0, msgCol: '#e8453c', rs: res, last: performance.now(), sent: 0, allHit: [] };
   G.x = 0; hideQuiz();
   SEGS.forEach(s => { s.spr.forEach(o => o.hit = false); });
   cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
@@ -276,14 +281,14 @@ function loop(now) {
 }
 function step(dt, now) {
   const g = G, car = CARS[g.car], tc = (now - g.t0) / 1000, run = tc >= 0 && !g.fin;
-  g.msgT -= dt; g.shake = Math.max(0, g.shake - dt * 3); g.hitT = Math.max(0, g.hitT - dt);
+  g.msgT -= dt; g.inv = Math.max(0, g.inv - dt); g.shake = Math.max(0, g.shake - dt * 3); g.hitT = Math.max(0, g.hitT - dt);
   const maxS = MAXV * car.max, s = seg(g.dist + PZ), pct = ((g.dist + PZ) % SEG) / SEG;
   if (run) {
     const sp = g.speed / MAXV, st = (keys.ArrowLeft || keys.KeyA || touch.L ? -1 : 0) + (keys.ArrowRight || keys.KeyD || touch.R ? 1 : 0), brake = keys.ArrowDown || keys.KeyS;
     g.steer = st; g.x += st * dt * 2 * sp * car.hand; g.x -= dt * 2 * sp * sp * s.curve * .3 * (g.speed > 0 ? 1 : 0) * 1; g.bg += s.curve * sp * dt * 120;
     if (g.boostT > 0) { g.boostT -= dt; if (g.boostT <= 0) g.boostMul = 1; }
     let cap = maxS * (g.boostT > 0 ? g.boostMul : 1); if (g.quiz && !g.quiz.done) cap = maxS * .3;
-    const off = g.x < -1 || g.x > 1; if (off) cap = Math.min(cap, maxS * (.25 + .3 * car.off));
+    const off = (g.x < -1 || g.x > 1) && g.inv <= 0; if (off) cap = Math.min(cap, maxS * (.25 + .3 * car.off));
     if (g.speed < cap) g.speed += MAXV / 4 * car.acc * (g.boostT > 0 ? 3 : 1) * dt; else if (g.speed > cap) g.speed = Math.max(cap, g.speed - MAXV * (off ? .7 : .45) * dt);
     if (brake) g.speed = Math.max(0, g.speed - MAXV * dt);
     g.x = Math.max(-2.2, Math.min(2.2, g.x)); g.dist += g.speed * dt;
@@ -291,6 +296,7 @@ function step(dt, now) {
     s.spr.forEach(o => { if (o.hit || o.deco) return; if (Math.abs(g.x - o.off) < (.27 + o.w) / 2 && pct > -1) { o.hit = true;
       if (o.k === 'bolt') { if (g.stock < 3) g.stock++; beep(900, .1, 'triangle'); say('⚡ 부스터 +1', '#ff9f1c'); }
       else if (o.k === 'box') { openQuiz(); }
+      else if (g.inv > 0) { g.shake = .5; beep(520, .1, 'square', .12); say('무적! 쾅~', '#c77dff'); }
       else { g.speed *= car.crash; g.shake = 1; g.hitT = .3; beep(120, .2, 'sawtooth', .2); say(o.k === 'cone' ? '콘에 쿵!' : '바위에 쿵!'); } } });
     s.pads.forEach(p => { if (Math.abs(g.x - p.off) < (.27 + p.w) / 2) { if (g.boostT < .9) { say('➡ 슈퍼 대시!', '#ff8a00'); beep(700, .15, 'triangle'); } g.boostT = Math.max(g.boostT, .9); g.boostMul = Math.max(g.boostMul, car.bst); } });
     if (g.dist >= LAPS * TL) finish(now);
@@ -311,7 +317,7 @@ function finish(now) {
   setTimeout(() => { if (G === g) showEnd(); }, 1800);
 }
 function showEnd() {
-  const g = G; cancelAnimationFrame(raf); show('end'); $('mine').innerHTML = `내 기록 <b>${secf(g.finMs)}</b>`; $('detail').textContent = `퀴즈 ${g.right}개 정답 · ${CARS[g.car].name} · ${THEMES[course].name}`; $('endmsg').textContent = ''; $('again').hidden = mode === 'net' && !isHost;
+  const g = G; cancelAnimationFrame(raf); show('end'); $('mine').innerHTML = `내 기록 <b>${secf(g.finMs)}</b>`; $('detail').textContent = `퀴즈 ${g.right}개 정답 (코인 +${g.right * QCOIN}) · ${CARS[g.car].name} · ${THEMES[course].name}`; $('endmsg').textContent = ''; $('again').hidden = mode === 'net' && !isHost;
   if (mode === 'solo') { const bots = g.rs.filter(r => r.fm != null && r.fm < g.finMs).length, rank = bots + 1; finalize(rank, g.rs.length + 1, standings().map(r => ({ name: r.name, fm: r.fm, me: r.me, d: r.d })), true); }
   else { $('rank').innerHTML = '<div style="margin-top:6px">다른 친구들이 들어오길 기다려요… ⏳</div>'; if (lastResults) applyResults(lastResults); }
 }
@@ -321,7 +327,7 @@ function finalize(rank, n, rows, solo) {
   $('rank').innerHTML = '<div style="font-size:18px;margin-top:6px">🏆 이번 순위</div><table class="tb"><tr><th>등수</th><th>이름</th><th>기록</th></tr>' + rows.map((r, i) => `<tr style="${r.me ? 'background:#fff3b0' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.name)}</td><td>${r.fm != null ? secf(r.fm) : '골인 못함'}</td></tr>`).join('') + '</table>';
   $('endmsg').textContent = `${n}명 중 ${rank}등!` + (rank === 1 ? ' 🥇 우승!' : '');
   if (rewarded) return; rewarded = true; const sec = g.finMs / 1000;
-  Acct.reward('racing', Math.max(30, Math.round(200 - sec * 1.5)) + ({ 1: 50, 2: 30, 3: 15 }[rank] || 0) + g.right * 10);
+  Acct.reward('racing', Math.max(30, Math.round(200 - sec * 1.5)) + ({ 1: 50, 2: 30, 3: 15 }[rank] || 0) + g.right * QCOIN * 10);
 }
 
 // ====================== 퀴즈 ======================
@@ -336,8 +342,8 @@ function openQuiz() {
 function answer(i) {
   const g = G; if (!g || !g.quiz || g.quiz.done) return; const z = g.quiz; z.done = true; clearInterval(qT); const ok = i === z.ans, car = CARS[g.car];
   $('qo').querySelectorAll('.o').forEach((b, k) => { b.disabled = true; if (k === z.ans) b.classList.add('ok'); if (k === i && !ok) b.classList.add('no'); });
-  if (ok) { g.right++; g.boostT = Math.max(g.boostT, 2.4); g.boostMul = Math.max(g.boostMul, car.bst * 1.15); beep(880, .15); setTimeout(() => beep(1175, .2), 140); say('⭕ 정답! 슈퍼 부스터!', '#2a9d4a'); $('qf').textContent = '⭕ 정답! ' + z.q[4]; }
-  else { g.wrong++; g.speed *= .6; beep(180, .3, 'sawtooth'); say(i < 0 ? '⏰ 시간 초과' : '❌ 아쉬워요', '#d62839'); $('qf').textContent = (i < 0 ? '⏰ ' : '❌ ') + '정답은 "' + z.opts[z.ans].t + '" · ' + z.q[4]; }
+  if (ok) { g.right++; g.inv = 5; g.boostT = Math.max(g.boostT, 2.4); g.boostMul = Math.max(g.boostMul, car.bst * 1.15); beep(880, .15); setTimeout(() => beep(1175, .2), 140); say('정답! 무적 + 코인 +' + QCOIN, '#2a9d4a'); $('qf').textContent = '⭕ 정답! 5초 무적 + 슈퍼 부스터 + 코인 +' + QCOIN + ' ✨ ' + z.q[4]; }
+  else { g.wrong++; g.speed *= .75; beep(180, .3, 'sawtooth'); say(i < 0 ? '⏰ 시간 초과' : '❌ 아쉬워요', '#d62839'); $('qf').textContent = (i < 0 ? '⏰ ' : '❌ ') + '정답은 "' + z.opts[z.ans].t + '" · ' + z.q[4]; }
   setTimeout(() => { if (G === g) { g.quiz = null; hideQuiz(); } }, ok ? 1300 : 2000);
 }
 function hideQuiz() { $('qz').style.display = 'none'; clearInterval(qT); }
