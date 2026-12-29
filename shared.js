@@ -371,7 +371,7 @@ const Shop = (() => {
 // =====================================================================
 const Acct = (() => {
   const LK = 'ybg_acct';
-  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 }, chickensneak: { div: 10, max: 30 }, watermelon: { div: 40, max: 30 }, racing: { div: 10, max: 30 }, tensec: { div: 10, max: 30 } };
+  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 }, chickensneak: { div: 10, max: 30 }, watermelon: { div: 40, max: 30 }, racing: { div: 10, max: 60 }, tensec: { div: 10, max: 30 } };
   const DEF_DAILY = 0, DEF_GACHA = 50; // 하루 최대 코인: 0 = 제한 없음
   const GACHA = { rate: { R: 74, SR: 20, L: 5, U: 1 }, refund: { R: 15, SR: 35, L: 70, U: 0 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
   const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
