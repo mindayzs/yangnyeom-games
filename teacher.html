@@ -101,7 +101,7 @@ small{color:#8a6a50}
 <script>
 const $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const GAMES = { runner: '🏃 치킨 허들 달리기', hidden: '🔍 숨은그림찾기', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', schoolescape: '🏫 한밤의 학교 탐방', mole: '🔨 두더지 잡기', chickensneak: '🍗 엄마 몰래 치킨 먹기', watermelon: '🍉 수박 게임', tensec: '⏱ 10초 맞히기' };
+const GAMES = { runner: '🏃 치킨 허들 달리기', hidden: '🔍 숨은그림찾기', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', schoolescape: '🏫 한밤의 학교 탐방', mole: '🔨 두더지 잡기', chickensneak: '🍗 엄마 몰래 치킨 먹기', watermelon: '🍉 수박 게임', tensec: '⏱ 10초 맞히기', racing: '🏎 양념 레이싱' };
 const withTO = (p, ms = 10000) => Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), ms))]);
 let players = [], sel = new Set();
 const say = (t, ok) => { $('msg').className = ok ? 'ok' : ''; $('msg').textContent = t; };
@@ -172,7 +172,7 @@ function lockPaint() {
 async function setLock(m) { try { await Lock.set(m); say(m > 0 ? '🔓 게임을 열었어요!' : '🔒 게임을 잠갔어요!', true); } catch (e) { say('잠금을 바꾸지 못했어요. 인터넷과 Firebase 규칙(config)을 확인해요.'); } }
 
 // ---- 명예의 전당 관리 ----
-const HOFN = { runner: '🏃 치킨 허들 달리기', 'hidden-easy': '🔍 숨은그림 쉬움', 'hidden-normal': '🔍 숨은그림 보통', 'hidden-hard': '🔍 숨은그림 어려움', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', 'schoolescape-class': '🏫 학교 탐방(수업용)', 'schoolescape-fun': '🏫 학교 탐방(놀이용)', mole: '🔨 두더지 잡기', chickensneak: '🍗 엄마 몰래 치킨 먹기', watermelon: '🍉 수박 게임', 'tensec-normal': '⏱ 10초 맞히기 보통', 'tensec-hard': '⏱ 10초 맞히기 어려움' };
+const HOFN = { runner: '🏃 치킨 허들 달리기', 'hidden-easy': '🔍 숨은그림 쉬움', 'hidden-normal': '🔍 숨은그림 보통', 'hidden-hard': '🔍 숨은그림 어려움', cook: '👨‍🍳 요리 대결', fruitbell: '🍎 과일 종 울리기', 'schoolescape-class': '🏫 학교 탐방(수업용)', 'schoolescape-fun': '🏫 학교 탐방(놀이용)', mole: '🔨 두더지 잡기', chickensneak: '🍗 엄마 몰래 치킨 먹기', watermelon: '🍉 수박 게임', 'tensec-normal': '⏱ 10초 맞히기 보통', 'tensec-hard': '⏱ 10초 맞히기 어려움', 'racing-1': '🏎 레이싱 치킨 마을', 'racing-2': '🏎 레이싱 양념 산' };
 let HOF = {};
 async function loadHof() {
   try {

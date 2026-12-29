@@ -97,6 +97,7 @@ const Scores = (() => {
   }
   // 점수 대신 '시간·차이' 처럼 보여 주고 싶은 게임용 (점수는 클수록 좋게 저장하고, 보이는 글자만 바꿔요)
   const FMT = { chickensneak: v => ((600000 - v) / 1000).toFixed(2) + '초', tensec: v => ((20000 - v) / 1000).toFixed(3) + '초 차이' };
+  FMT['racing-1'] = FMT['racing-2'] = FMT.chickensneak;
   FMT['tensec-normal'] = FMT['tensec-hard'] = FMT.tensec;
   const label = (g, v) => FMT[g] ? FMT[g](v) : v + '점';
   const top = (g, n = 10) => all(g).slice(0, n);
@@ -370,7 +371,7 @@ const Shop = (() => {
 // =====================================================================
 const Acct = (() => {
   const LK = 'ybg_acct';
-  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 }, chickensneak: { div: 10, max: 30 }, watermelon: { div: 40, max: 30 }, tensec: { div: 10, max: 30 } };
+  const DEF_RULES = { runner: { div: 10, max: 30 }, hidden: { div: 10, max: 30 }, cook: { div: 12, max: 30 }, fruitbell: { div: 5, max: 30 }, schoolescape: { div: 8, max: 30 }, mole: { div: 12, max: 30 }, chickensneak: { div: 10, max: 30 }, watermelon: { div: 40, max: 30 }, racing: { div: 10, max: 30 }, tensec: { div: 10, max: 30 } };
   const DEF_DAILY = 0, DEF_GACHA = 50; // 하루 최대 코인: 0 = 제한 없음
   const GACHA = { rate: { R: 74, SR: 20, L: 5, U: 1 }, refund: { R: 15, SR: 35, L: 70, U: 0 } }; // 뽑기 확률(%)과 겹쳤을 때 돌려주는 코인
   const remote = () => typeof Net !== 'undefined' && Net.mode() === 'firebase';
